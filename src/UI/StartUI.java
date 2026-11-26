@@ -1,7 +1,7 @@
 package UI;
 
-public class StartUI {
-	public static void main(String[] args) {
-		
-	}
+import javax.swing.*;
+
+public class StartUI extends JFrame{
+	
 }
