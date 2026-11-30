@@ -68,7 +68,12 @@ public class MainPanel extends JPanel {
 
 
 	void initPlayerPanel() {
-
+		 PlayerWhite = new JPanel();
+		 PlayerBlack = new JPanel(); 
+		  
+		 PlayerWhite.setLayout(null); 
+		 PlayerBlack.setLayout(null);
+		  
 		PlayerWhite.setBounds(PANEL_X, WHITE_PANEL_Y, PANEL_W, PANEL_H);
 		PlayerBlack.setBounds(PANEL_X, BLACK_PANEL_Y, PANEL_W, PANEL_H);
 
@@ -87,12 +92,14 @@ public class MainPanel extends JPanel {
 
 		// 카드 보관함 4칸
 		for(int i=0; i<card.length; i++) {
+			 card[i] = new JLabel();  
 			card[i].setBounds(110 + i * 64, 52, 56, 72);
 			playerPanel.add(card[i]);
 		}
 
 		// 말 보관함 5칸
 		for (int j = 0; j < pieceStorage.length; j++) {
+			pieceStorage[j] = new JLabel();
 			pieceStorage[j].setBounds(110 + j * 52, 144, 46, 46);
 			playerPanel.add(pieceStorage[j]);
 		}
