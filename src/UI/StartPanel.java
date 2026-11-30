@@ -16,11 +16,11 @@ public class StartPanel extends JPanel {
 		backIcon = new ImageIcon("images/startimage.png");
 
 		//로고이미지위치
-		int logoW =600, logoH =400;
+		int logoW = 1080 / 2, logoH =720 / 2;
 		ImageIcon icon = new ImageIcon("images/chess_king_logo.png");
-		Image scaled = icon.getImage().getScaledInstance(logoW, logoH, Image.SCALE_SMOOTH);
+		Image scaled = icon.getImage().getScaledInstance(logoW + 100, logoH + 100, Image.SCALE_SMOOTH);
 		JLabel logo = new JLabel(new ImageIcon(scaled));
-		logo.setBounds(((1280 - logoW) / 2)-100, -70, logoW, logoH);
+		logo.setBounds(logoW / 2, -30, logoW, logoH);
 		add(logo);
 
 		setFocusable(true);
@@ -32,11 +32,11 @@ public class StartPanel extends JPanel {
 			}
 		});
      //스페이스바 안내문 위치
-		int noticeW=800, noticeH=600;
+		int noticeW=1080, noticeH=720;
 		ImageIcon Notice_spacebar = new ImageIcon("images/space.png");
 		Image scaled2 = Notice_spacebar.getImage().getScaledInstance(noticeW,noticeH,Image.SCALE_SMOOTH);
 		JLabel notice = new JLabel(new ImageIcon(scaled2));
-		notice.setBounds(140,80,800,600);
+		notice.setBounds(0,-30,noticeW,noticeH);
 		add(notice);
 	}
 
