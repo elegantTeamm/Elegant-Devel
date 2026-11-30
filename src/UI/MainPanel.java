@@ -1,6 +1,5 @@
 package UI;
-import java.awt.Graphics;
-import java.awt.Image;
+import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
 
@@ -9,6 +8,13 @@ public class MainPanel extends JPanel {
 	
 	JPanel board;
 	JPanel[][] chess=new JPanel[16][16];
+	
+	
+	JLabel[][] floorLabel = new JLabel[16][16];   //바닥
+	JLabel[][] effectLabel = new JLabel[16][16];  //효과
+	JLabel[][] pieceLabel = new JLabel[16][16];    //체스 말
+	
+	
 	
 	ImageIcon nowBackground;
 	
@@ -44,9 +50,24 @@ public class MainPanel extends JPanel {
 			//if(체스판 들어오면 지우기)
 		});
 	}
+	
+	
 	void initPlayerPanel() {}
 	
-		void initBoard() { }
+		void initBoard() { 
+			board = new JPanel();
+			board.setLayout(new GridLayout(16,16));
+			board.setBounds(20,20,20,20);
+			
+			for(int i=0; i<16; i++) {
+				for(int j=0; j<16; j++) {
+					chess[i][j]= new JPanel();
+					chess[i][j].setLayout(null);
+					}
+				}
+			//바닥 색
+			//if((i+j)%2==0
+		}
 		
 		
 		public void paintComponent(Graphics g) {
