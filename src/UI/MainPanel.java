@@ -10,6 +10,8 @@ public class MainPanel extends JPanel {
 	JPanel board;
 	JPanel[][] chess=new JPanel[16][16];
 	
+	ImageIcon nowBackground;
+	
 	
 	JPanel PlayerWhite;
 	JPanel PlayerBlack;
@@ -28,7 +30,7 @@ public class MainPanel extends JPanel {
 		
 		ImageIcon backgroundWhite = new ImageIcon("images/blackback.png");
 		ImageIcon backgroundBlack = new ImageIcon("images/whiteback.png");
-		ImageIcon nowBackground=backgroundWhite; // 현재 턴의 배경을 저장
+		nowBackground=backgroundWhite; // 현재 턴의 배경을 저장
 		
 		initPlayerPanel();
 
