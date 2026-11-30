@@ -65,8 +65,6 @@ public class MainPanel extends JPanel {
 					chess[i][j].setLayout(null);
 					}
 				}
-			//바닥 색
-			//if((i+j)%2==0
 		}
 		
 		

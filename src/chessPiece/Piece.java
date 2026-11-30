@@ -2,6 +2,8 @@ package chessPiece;
 
 import java.awt.Image;
 
+import game.Board;
+
 // 모든 체스 말의 부모 클래스.
 public abstract class Piece {
 	public static final int BOARD_SIZE = 16;
