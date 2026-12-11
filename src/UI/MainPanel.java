@@ -14,11 +14,25 @@ public class MainPanel extends JPanel {
 	static final int CELL_SIZE = 36;      // 칸 하나 크기 (원본 40px * 0.9)
 
 	// 플레이어 패널 위치/크기 (체스판 오른쪽, 위: 백 / 아래: 흑)
+	// 높이는 이미지 비율에 맞춰 PlayerPanelsetting에서 계산 (백 380x240, 흑 380x285)
 	static final int PANEL_X = 670;
 	static final int PANEL_W = 380;
-	static final int PANEL_H = 220;
-	static final int WHITE_PANEL_Y = 70;
-	static final int BLACK_PANEL_Y = 370;
+	static final int WHITE_PANEL_Y = 30;
+	static final int BLACK_PANEL_Y = 300;
+
+	// 플레이어 판 사진 (원본 크기: 백 1579x996, 흑 1448x1086)
+	static final String WHITE_PANEL_IMG = "images/whitePlayerPanel.png";
+	static final String BLACK_PANEL_IMG = "images/blackPlayerPannel.png";
+
+	// 원본 사진 기준 칸 위치 {x, y, 너비, 높이} -> 화면 크기에 맞게 비율로 줄여서 사용
+	static final int[][] WHITE_CARD_RECT = {
+		{548, 403, 197, 200}, {762, 403, 193, 200}, {973, 403, 192, 200}, {1180, 403, 192, 200} };
+	static final int[][] WHITE_PIECE_RECT = {
+		{550, 645, 142, 163}, {706, 645, 139, 163}, {860, 645, 135, 163}, {1008, 645, 140, 163}, {1160, 645, 142, 163} };
+	static final int[][] BLACK_CARD_RECT = {
+		{528, 455, 192, 195}, {737, 455, 188, 195}, {945, 455, 187, 195}, {1147, 455, 188, 195} };
+	static final int[][] BLACK_PIECE_RECT = {
+		{522, 693, 143, 165}, {678, 693, 140, 165}, {832, 693, 140, 165}, {988, 693, 142, 165}, {1145, 693, 145, 165} };
 
 	JLabel boardImage;   //체스판 이미지 (한 장으로 크게)
 	JPanel board;        //이미지 위에 겹쳐지는 16x16 투명 칸
@@ -74,12 +88,11 @@ public class MainPanel extends JPanel {
 		 PlayerWhite.setLayout(null); 
 		 PlayerBlack.setLayout(null);
 		  
-		PlayerWhite.setBounds(PANEL_X, WHITE_PANEL_Y, PANEL_W, PANEL_H);
-		PlayerBlack.setBounds(PANEL_X, BLACK_PANEL_Y, PANEL_W, PANEL_H);
-
-		//player패널 상태 함수
-		PlayerPanelsetting(PlayerWhite, whiteCards, whiteStorage);
-		PlayerPanelsetting(PlayerBlack, blackCards, blackStorage);
+		//player패널 상태 함수 (위치/크기/사진도 여기서 설정)
+		PlayerPanelsetting(PlayerWhite, whiteCards, whiteStorage,
+				WHITE_PANEL_IMG, WHITE_PANEL_Y, WHITE_CARD_RECT, WHITE_PIECE_RECT);
+		PlayerPanelsetting(PlayerBlack, blackCards, blackStorage,
+				BLACK_PANEL_IMG, BLACK_PANEL_Y, BLACK_CARD_RECT, BLACK_PIECE_RECT);
 
 		add(PlayerWhite);
 		add(PlayerBlack);
@@ -88,21 +101,39 @@ public class MainPanel extends JPanel {
 	
 
 	//player패널에 카드,보관 말 저장
-	void PlayerPanelsetting(JPanel playerPanel, JLabel card[], JLabel pieceStorage[]) {
+	void PlayerPanelsetting(JPanel playerPanel, JLabel card[], JLabel pieceStorage[],
+			String imagePath, int panelY, int[][] cardRect, int[][] pieceRect) {
 
-		// 카드 보관함 4칸
+		// 사진 원본 크기 -> 패널 너비(PANEL_W)에 맞춘 축소 비율
+		ImageIcon raw = new ImageIcon(imagePath);
+		double scale = (double) PANEL_W / raw.getIconWidth();
+		int panelH = (int) Math.round(raw.getIconHeight() * scale);
+
+		// 패널 위치/크기 (사진 비율 그대로)
+		playerPanel.setBounds(PANEL_X, panelY, PANEL_W, panelH);
+		playerPanel.setOpaque(false);
+
+		// 카드 보관함 4칸 (사진의 카드 칸 위에 겹치게)
 		for(int i=0; i<card.length; i++) {
-			 card[i] = new JLabel();  
-			card[i].setBounds(110 + i * 64, 52, 56, 72);
+			card[i] = new JLabel();
+			int[] r = cardRect[i];
+			card[i].setBounds((int)(r[0]*scale), (int)(r[1]*scale), (int)(r[2]*scale), (int)(r[3]*scale));
 			playerPanel.add(card[i]);
 		}
 
-		// 말 보관함 5칸
+		// 말 보관함 5칸 (사진의 말 칸 위에 겹치게)
 		for (int j = 0; j < pieceStorage.length; j++) {
 			pieceStorage[j] = new JLabel();
-			pieceStorage[j].setBounds(110 + j * 52, 144, 46, 46);
+			int[] r = pieceRect[j];
+			pieceStorage[j].setBounds((int)(r[0]*scale), (int)(r[1]*scale), (int)(r[2]*scale), (int)(r[3]*scale));
 			playerPanel.add(pieceStorage[j]);
 		}
+
+		// 플레이어 판 사진 (마지막에 add 해야 칸들 뒤쪽에 깔림)
+		Image img = raw.getImage().getScaledInstance(PANEL_W, panelH, Image.SCALE_SMOOTH);
+		JLabel panelImage = new JLabel(new ImageIcon(img));
+		panelImage.setBounds(0, 0, PANEL_W, panelH);
+		playerPanel.add(panelImage);
 	}
 
 
