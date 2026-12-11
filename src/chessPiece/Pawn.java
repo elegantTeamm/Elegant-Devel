@@ -13,7 +13,8 @@ public class Pawn extends Piece {
 	}
 
 	@Override
-	public boolean[][] getMoves(Borad borad){
+	public boolean[][] getMoves(Board board){
 		boolean[][] moves = new boolean[16][16];
+		return moves;
 	}
-	}
+}
