@@ -16,5 +16,13 @@ public class Pawn extends Piece {
 	public boolean[][] getMoves(Board board){
 		boolean[][] moves = new boolean[16][16];
 		return moves;
+		
+		//이동 방향 :백(+), 흑 (-)
+		//int direction = 1;  
+
+		
+		 
+		
 	}
 }
+ 
