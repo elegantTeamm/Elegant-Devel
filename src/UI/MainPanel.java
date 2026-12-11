@@ -386,14 +386,14 @@ public class MainPanel extends JPanel {
 	}
 
 
-	// 승리 표시를 게임 화면 위에 덮고, 스페이스바로 시작 화면에 갈 수 있게 한다
+	// 승리 표시를 게임 화면 위에 덮는다
+	// 스페이스바는 켜지 않는다. 게임 종료 처리를 만들 때 win.gameEnd() 를 호출해서 켠다
 	void showWin(int winner) {
 		winPanel = new WinPanel(winner);
 		winPanel.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
 		add(winPanel, 0);
 		revalidate();
 		repaint();
-		if (win != null) win.gameEnd();
 	}
 
 
