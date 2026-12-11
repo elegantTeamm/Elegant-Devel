@@ -1,5 +1,10 @@
 package game;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import card.*;
 import chessPiece.Piece;
 
 // 게임 진행 (턴, 카드 뽑기, 체크/체크메이트 판정)
@@ -13,6 +18,7 @@ public class GameManager {
 	private boolean[] castaway = new boolean[2];          // 무인도 표류: 건너뜀, 단 체크면 킹만 움직임
 	private boolean kingOnly = false;                     // 이번 턴은 킹만 움직일 수 있음
 	private boolean noCheckmate = false;                  // 이번 턴(추가 턴)은 체크메이트 불가
+	private Random random = new Random();                 // 카드 뽑기용
 
 	// ===== 꺼내 쓰기 =====
 	public Board getBoard() { return board; }
@@ -95,6 +101,43 @@ public class GameManager {
 			}
 		}
 		return false;
+	}
+
+	// ===== 카드 뽑기 =====
+	// 이로운 80% (일반 65 / 희귀 25 / 전설 8 / 레전더리 2), 해로운 20% (위험 65 / 치명 25 / 절망 8 → 비율대로 정규화)
+	public Card pickCard() {
+	
+		int grade;
+		if (random.nextDouble() < 0.8) {
+			grade = pickWeighted(new int[] { Card.NORMAL, Card.RARE, Card.EPIC, Card.LEGENDARY }, new double[] { 65, 25, 8, 2 });
+		} else {
+			grade = pickWeighted(new int[] { Card.DANGER, Card.FATAL, Card.DESPAIR }, new double[] { 65, 25, 8 });
+		}
+		List<Card> same = new ArrayList<>();
+		for (Card c : allCards()) if (c.getGrade() == grade) same.add(c);
+		return same.get(random.nextInt(same.size()));
+	}
+
+	private int pickWeighted(int[] values, double[] weights) {
+		double sum = 0;
+		for (double w : weights) sum += w;
+		double x = random.nextDouble() * sum;
+		for (int i = 0; i < values.length; i++) {
+			x -= weights[i];
+			if (x < 0) return values[i];
+		}
+		return values[values.length - 1];
+	}
+
+	public static List<Card> allCards() {
+		List<Card> list = new ArrayList<>();
+		list.add(new SneakStepCard());  list.add(new IceCard());       list.add(new MarchCard());
+		list.add(new PawnReviveCard()); list.add(new PromotionCard()); list.add(new WallCard());
+		list.add(new DemoteCard());     list.add(new SkipTurnCard());  list.add(new SacrificeCard());
+		list.add(new ShieldCard());     list.add(new EarthquakeCard()); list.add(new HolePocketCard());
+		list.add(new PawnRunawayCard()); list.add(new CastawayCard()); list.add(new BurnoutCard());
+		list.add(new BetrayalCard());   list.add(new FallenQueenCard());
+		return list;
 	}
 
 	// ===== 새 게임 =====

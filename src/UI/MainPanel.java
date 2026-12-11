@@ -2,7 +2,6 @@ package UI;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +35,7 @@ public class MainPanel extends JPanel {
 
 	// 플레이어 판 사진 (원본 크기: 백 1579x996, 흑 1448x1086)
 	static final String WHITE_PANEL_IMG = "images/whitePlayerPanel.png";
-	static final String BLACK_PANEL_IMG = "images/blackPlayerPannel.png";
+	static final String BLACK_PANEL_IMG = "images/blackPlayerPanel.png";
 
 	// 원본 사진 기준 칸 위치 {x, y, 너비, 높이} -> 화면 크기에 맞게 비율로 줄여서 사용
 	static final int[][] WHITE_CARD_RECT = {
@@ -495,45 +494,9 @@ public class MainPanel extends JPanel {
 
 	// ===================== 카드 =====================
 
-	// 임시 카드 뽑기 (GameManager.pickCard 완성 후 옮김)
-	// 이로운 80% (일반 65 / 희귀 25 / 전설 8 / 레전더리 2), 해로운 20% (위험 65 / 치명 25 / 절망 8 → 비율대로 정규화)
-	Card pickCard() {
-		int grade;
-		if (random.nextDouble() < 0.8) {
-			grade = pickWeighted(new int[] { Card.NORMAL, Card.RARE, Card.EPIC, Card.LEGENDARY }, new double[] { 65, 25, 8, 2 });
-		} else {
-			grade = pickWeighted(new int[] { Card.DANGER, Card.FATAL, Card.DESPAIR }, new double[] { 65, 25, 8 });
-		}
-		List<Card> same = new ArrayList<>();
-		for (Card c : allCards()) if (c.getGrade() == grade) same.add(c);
-		return same.get(random.nextInt(same.size()));
-	}
-
-	int pickWeighted(int[] values, double[] weights) {
-		double sum = 0;
-		for (double w : weights) sum += w;
-		double x = random.nextDouble() * sum;
-		for (int i = 0; i < values.length; i++) {
-			x -= weights[i];
-			if (x < 0) return values[i];
-		}
-		return values[values.length - 1];
-	}
-
-	static List<Card> allCards() {
-		List<Card> list = new ArrayList<>();
-		list.add(new SneakStepCard());  list.add(new IceCard());       list.add(new MarchCard());
-		list.add(new PawnReviveCard()); list.add(new PromotionCard()); list.add(new WallCard());
-		list.add(new DemoteCard());     list.add(new SkipTurnCard());  list.add(new SacrificeCard());
-		list.add(new ShieldCard());     list.add(new EarthquakeCard()); list.add(new HolePocketCard());
-		list.add(new PawnRunawayCard()); list.add(new CastawayCard()); list.add(new BurnoutCard());
-		list.add(new BetrayalCard());   list.add(new FallenQueenCard());
-		return list;
-	}
-
 	// 카드 칸 도착: 카드를 뽑아 팝업으로 보여주고, 닫으면 보관함에 넣거나(보관) 발동한 뒤(즉시) 턴을 넘긴다
 	void drawCard() {
-		Card card = pickCard();
+		Card card = gm.pickCard();
 		Player player = gm.getCurrentPlayer();
 		String who = (gm.getTurn() == Piece.WHITE) ? "백" : "흑";
 
@@ -627,12 +590,6 @@ public class MainPanel extends JPanel {
 		Card card = hand.get(idx);
 		Player player = gm.getPlayer(team);
 
-		//아직 효과가 없는 카드는 보여주기만 하고 손패에 남긴다
-		if (!card.isReady()) {
-			showPopup(new CardPopup(card, "카드 사용은 준비 중입니다", false, () -> popup = null));
-			return;
-		}
-
 		//선택 중인 카드를 다시 누르면 취소
 		if (card == targetingCard) {
 			cancelTargeting();
@@ -650,7 +607,8 @@ public class MainPanel extends JPanel {
 			showMessage("「" + card.getName() + "」 발동!");
 			return;
 		}
-
+		
+		cancelTargeting();
 		//대상이 필요한 카드: 지정할 수 있는 칸을 찾아서 선택 모드로
 		clearSelection();
 		boolean[][] can = new boolean[16][16];
@@ -677,11 +635,15 @@ public class MainPanel extends JPanel {
 
 	//턴 넘김: 턴 처리는 GameManager, 여기선 배경 바꾸기와 화면 갱신만
 	void nextTurn() {
+		int before = gm.getTurn();
 		gm.nextTurn();
 		cancelTargeting();
 		nowBackground = (gm.getTurn() == Piece.WHITE) ? backgroundWhite : backgroundBlack;
 		popup = null;
 		refreshAll();
+		if (gm.getTurn() == before) {   //차례가 다시 돌아왔으면 상대 턴을 건너뛴 것
+			showMessage("상대의 턴이 건너뛰어졌습니다!");
+		}
 	}
 
 

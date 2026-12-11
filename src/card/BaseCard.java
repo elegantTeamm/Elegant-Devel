@@ -40,7 +40,6 @@ public abstract class BaseCard implements Card {
 	public int getGrade() { return grade; }
 	public boolean isNow() { return now; }
 	public Image getImage() { return image; }
-	public boolean isReady() { return true; }   // 구현 안 된 카드는 false로 덮어씀
 
 	// 대상이 필요 없는 카드: use(gm, player)로 바로 발동
 	public void use(GameManager gm, Player player) { }

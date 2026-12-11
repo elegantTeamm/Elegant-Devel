@@ -32,7 +32,6 @@ public interface Card {
 	boolean isNow();     // true = 즉시 발동, false = 보관
 	Image getImage();
 	void use(GameManager gm, Player player);
-	boolean isReady();   // false = 아직 효과 구현 안 됨
 	
 	boolean isTwoStep();   // 대상을 두 번 지정하는 카드인가
 	boolean canTarget2(GameManager gm, Player player, int r1, int c1, int r2, int c2);
