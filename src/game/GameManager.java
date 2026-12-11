@@ -8,11 +8,17 @@ public class GameManager {
 	private Player white = new Player(Piece.WHITE);
 	private Player black = new Player(Piece.BLACK);
 	private int turn = Piece.WHITE;                       // 지금 차례
-	private boolean[] skipNext = new boolean[2];          // skipNext[팀]이 true면 그 팀의 다음 턴을 건너뜀
+
+	private boolean[] skipNext = new boolean[2];          // 화장실 카드: 그 팀의 다음 턴을 무조건 건너뜀
+	private boolean[] castaway = new boolean[2];          // 무인도 표류: 건너뜀, 단 체크면 킹만 움직임
+	private boolean kingOnly = false;                     // 이번 턴은 킹만 움직일 수 있음
+	private boolean noCheckmate = false;                  // 이번 턴(추가 턴)은 체크메이트 불가
 
 	// ===== 꺼내 쓰기 =====
 	public Board getBoard() { return board; }
 	public int getTurn() { return turn; }
+	public boolean isKingOnly() { return kingOnly; }
+	public boolean isNoCheckmate() { return noCheckmate; }
 
 	public Player getPlayer(int team) {
 		if (team == Piece.WHITE) {
@@ -39,12 +45,17 @@ public class GameManager {
 
 	// ===== 턴 =====
 
-	// 무인도 표류, 잠깐만요 화장실 좀: 그 팀의 다음 턴을 건너뛴다
+	// 잠깐만요 화장실 좀: 그 팀의 다음 턴을 무조건 건너뛴다
 	public void setSkipNext(int team, boolean skip) {
 		skipNext[team] = skip;
 	}
 
-	// 턴 넘기기: 효과 턴 줄이기 -> 차례 바꾸기 -> 건너뛸 차례면 한 번 더 바꾸기
+	// 무인도 표류: 그 팀의 다음 턴을 건너뛴다 (체크 상태면 킹만 움직임)
+	public void setCastaway(int team, boolean on) {
+		castaway[team] = on;
+	}
+
+	// 턴 넘기기: 효과 턴 줄이기 -> 차례 바꾸기 -> 건너뛸 차례면 처리
 	public void nextTurn() {
 		for (Piece p : board.getPieces(turn)) {
 			p.decreaseTurns();
@@ -52,10 +63,20 @@ public class GameManager {
 		board.decreaseWallTurns();
 
 		turn = otherTeam(turn);
+		kingOnly = false;
+		noCheckmate = false;
 
 		if (skipNext[turn]) {
 			skipNext[turn] = false;
-			turn = otherTeam(turn);
+			turn = otherTeam(turn);          // 무조건 건너뜀
+			noCheckmate = true;              // 카드로 얻은 추가 턴: 체크메이트 불가
+		} else if (castaway[turn]) {
+			castaway[turn] = false;
+			if (isCheck(turn)) {
+				kingOnly = true;             // 체크 상태면 건너뛰지 않고 킹만 움직임
+			} else {
+				turn = otherTeam(turn);      // 아니면 건너뜀
+			}
 		}
 	}
 
@@ -83,5 +104,8 @@ public class GameManager {
 		black.clear();
 		turn = Piece.WHITE;
 		skipNext = new boolean[2];
+		castaway = new boolean[2];
+		kingOnly = false;
+		noCheckmate = false;
 	}
 }
