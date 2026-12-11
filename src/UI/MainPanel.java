@@ -316,18 +316,59 @@ public class MainPanel extends JPanel {
 		if (gameOver || popup != null) return;
 
 		//카드 대상 선택 중이면 말 선택/이동 대신 대상 지정
-		//마리오네트: 상대가 자기 폰을 고를 때까지 강제 선택
+		//즉시 카드 대상 선택: 고를 때까지 강제 (손패 카드가 아니라 removeCard 안 함)
 		if (pickingPlayer != null) {
+			Card card = targetingCard;
+			String wrongMsg = card.isOpponentPick() ? "폰을 선택해야 합니다." : "대상을 선택해야 합니다.";
+
+			//두 번 클릭 카드
+			if (card.isTwoStep()) {
+				if (!firstChosen) {
+					if (targetable[r][c]) {
+						firstR = r;
+						firstC = c;
+						firstChosen = true;
+						targetable = new boolean[16][16];
+						for (int i = 0; i < 16; i++) {
+							for (int j = 0; j < 16; j++) {
+								if (card.canTarget2(gm, pickingPlayer, firstR, firstC, i, j)) {
+									targetable[i][j] = true;
+								}
+							}
+						}
+						refreshBoard();
+						showMessage("두 번째 대상을 선택하세요.");
+					} else {
+						showMessage(wrongMsg);
+					}
+				} else if (r == firstR && c == firstC) {
+					//첫 번째 칸을 다시 누르면 처음 단계로
+					firstChosen = false;
+					fillTargets(card, pickingPlayer);
+					refreshBoard();
+				} else if (targetable[r][c]) {
+					card.useOn2(gm, pickingPlayer, firstR, firstC, r, c);
+					pickingPlayer = null;
+					cancelTargeting();
+					refreshAll();
+					showMessage("「" + card.getName() + "」 발동!");
+					nextTurn();
+				} else {
+					showMessage(wrongMsg);
+				}
+				return;
+			}
+
+			//대상 하나 카드
 			if (targetable[r][c]) {
-				Card card = targetingCard;
-				card.useOn(gm, pickingPlayer, r, c);   //손패 카드가 아니라 removeCard 안 함
+				card.useOn(gm, pickingPlayer, r, c);
 				pickingPlayer = null;
 				cancelTargeting();
 				refreshAll();
 				showMessage("「" + card.getName() + "」 발동!");
 				nextTurn();
 			} else {
-				showMessage("폰을 선택해야 합니다.");
+				showMessage(wrongMsg);
 			}
 			return;
 		}
@@ -417,6 +458,21 @@ public class MainPanel extends JPanel {
 			clearSelection();
 		}
 		refreshBoard();
+	}
+
+	//chooser가 고를 수 있는 칸을 targetable에 채운다. 하나라도 있으면 true
+	boolean fillTargets(Card card, Player chooser) {
+		targetable = new boolean[16][16];
+		boolean found = false;
+		for (int r = 0; r < 16; r++) {
+			for (int c = 0; c < 16; c++) {
+				if (card.canTarget(gm, chooser, r, c)) {
+					targetable[r][c] = true;
+					found = true;
+				}
+			}
+		}
+		return found;
 	}
 
 	//대상 선택 모드 해제
@@ -510,30 +566,29 @@ public class MainPanel extends JPanel {
 		}
 
 		showPopup(new CardPopup(card, caption, true, () -> {
-			if (card.isNow() && card.isOpponentPick()) {
-				//마리오네트: 상대가 대상을 고른다 (턴은 고른 뒤에 넘김)
+			if (card.isNow() && (card.isOpponentPick() || card.getTargetType() != Card.TARGET_NONE)) {
+				//대상이 필요한 즉시 카드: 대상을 고른 뒤에 턴을 넘김 (마리오네트는 상대가 고름)
 				popup = null;
-				Player chooser = gm.getOpponent(player);
-				boolean[][] can = new boolean[16][16];
-				boolean found = false;
-				for (int r = 0; r < 16; r++) {
-					for (int c = 0; c < 16; c++) {
-						if (card.canTarget(gm, chooser, r, c)) {
-							can[r][c] = true;
-							found = true;
-						}
-					}
+				Player chooser;
+				if (card.isOpponentPick()) {
+					chooser = gm.getOpponent(player);
+				} else {
+					chooser = player;
 				}
-				if (!found) {
-					showMessage("고를 수 있는 폰이 없습니다.");
+				if (!fillTargets(card, chooser)) {
+					cancelTargeting();
+					showMessage("지정할 수 있는 대상이 없습니다.");
 					nextTurn();
 					return;
 				}
 				targetingCard = card;
-				targetable = can;
 				pickingPlayer = chooser;
 				refreshBoard();
-				showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+				if (card.isOpponentPick()) {
+					showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+				} else {
+					showMessage("「" + card.getName() + "」: 대상을 선택하세요.");
+				}
 				return;
 			}
 			if (card.isNow()) {
@@ -685,7 +740,7 @@ public class MainPanel extends JPanel {
 
 	//말 위에 덮는 상태 효과. 여러 개면 한 장에 겹쳐 그린다
 	ImageIcon effectIcon(Piece p) {
-		int flags = (p.isIce() ? 1 : 0) | (p.hasShield() ? 2 : 0) | (p.isReverse() ? 4 : 0)
+		int flags = (p.isIce() ? 1 : 0) | (p.hasShield() ? 2 : 0) | (p.isPuppet() ? 4 : 0)
 				| (p.isPawnOnly() ? 8 : 0) | (p.isNoForward() ? 16 : 0);
 		if (flags == 0) return null;
 		return effectIconCache.computeIfAbsent(flags, f -> {

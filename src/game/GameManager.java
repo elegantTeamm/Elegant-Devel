@@ -106,7 +106,7 @@ public class GameManager {
 	// ===== 카드 뽑기 =====
 	// 이로운 80% (일반 65 / 희귀 25 / 전설 8 / 레전더리 2), 해로운 20% (위험 65 / 치명 25 / 절망 8 → 비율대로 정규화)
 	public Card pickCard() {
-	
+		
 		int grade;
 		if (random.nextDouble() < 0.8) {
 			grade = pickWeighted(new int[] { Card.NORMAL, Card.RARE, Card.EPIC, Card.LEGENDARY }, new double[] { 65, 25, 8, 2 });

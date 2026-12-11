@@ -8,7 +8,7 @@ import game.Player;
 public class SneakStepCard extends BaseCard {
 
 	public SneakStepCard() {
-		super("살금살금 한 칸", NORMAL, false);
+		super("살금살금 한 칸", NORMAL, true);
 	}
 
 	@Override

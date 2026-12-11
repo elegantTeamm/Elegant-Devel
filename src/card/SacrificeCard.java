@@ -11,7 +11,7 @@ import game.Player;
 public class SacrificeCard extends BaseCard {
 
 	public SacrificeCard() {
-		super("물귀신 작전", EPIC, false);
+		super("물귀신 작전", EPIC, true);
 	}
 
 	@Override

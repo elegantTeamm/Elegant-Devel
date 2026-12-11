@@ -11,7 +11,7 @@ import UI.Images;
 public class PromotionCard extends BaseCard {
 
 	public PromotionCard() {
-		super("벼락출세", RARE, false);
+		super("벼락출세", RARE, true);
 	}
 
 	@Override
