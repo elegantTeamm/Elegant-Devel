@@ -12,7 +12,8 @@ import javax.swing.*;
 
 import card.*;
 import chessPiece.*;
-import game.Board;
+import game.GameManager;
+import game.Player;
 import game.Sound;
 import game.SoundManager;
 
@@ -61,16 +62,12 @@ public class MainPanel extends JPanel {
 	Timer messageTimer;    //메시지 자동으로 숨기기
 
 	// ===== 게임 상태 =====
-	// 임시: GameManager 가 완성되면 턴, 시작 배치, 이동 처리는 그쪽으로 옮긴다
 	static final int CARD_CELL_COUNT = 8;
-	Board gameBoard = new Board();
-	int turn = Piece.WHITE;
+	GameManager gm = new GameManager();            //판, 턴, 플레이어(카드/잡은 말)
 	Piece selected = null;                         //선택한 말 (없으면 null)
 	boolean[][] movable = new boolean[16][16];     //선택한 말이 갈 수 있는 칸
-	List<Piece> whiteCaptured = new ArrayList<>(); //백이 잡은 흑 말
-	List<Piece> blackCaptured = new ArrayList<>(); //흑이 잡은 백 말
-	List<Card> whiteHand = new ArrayList<>();      //백 보관 카드 (최대 4장)
-	List<Card> blackHand = new ArrayList<>();      //흑 보관 카드
+	Card targetingCard = null;                     //대상 선택 중인 보관 카드 (없으면 null)
+	boolean[][] targetable = new boolean[16][16];  //그 카드로 지정할 수 있는 칸
 	Random random = new Random();
 	CardPopup popup = null;                        //떠 있는 카드 팝업 (없으면 null)
 	boolean gameOver = false;
@@ -258,11 +255,7 @@ public class MainPanel extends JPanel {
 
 	//새 게임: 판 비우고 말 배치, 카드 칸 배치, 백부터 시작
 	void newGame() {
-		gameBoard.clear();
-		whiteCaptured.clear();
-		blackCaptured.clear();
-		whiteHand.clear();
-		blackHand.clear();
+		gm.reset();   //판, 턴, 카드, 잡은 말 초기화
 		closePopupNow();
 		if (winPanel != null) {
 			remove(winPanel);
@@ -271,7 +264,7 @@ public class MainPanel extends JPanel {
 		gameOver = false;
 		selected = null;
 		movable = new boolean[16][16];
-		turn = Piece.WHITE;
+		cancelTargeting();
 		nowBackground = backgroundWhite;
 
 		setupPieces(Piece.BLACK, 0, 1);   //흑: 맨 위 2줄
@@ -286,8 +279,8 @@ public class MainPanel extends JPanel {
 		String[] order = {"rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"};
 		for (int k = 0; k < 8; k++) {
 			int col = 4 + k;
-			gameBoard.setPiece(createPiece(order[k], team, backRow, col), backRow, col);
-			gameBoard.setPiece(createPiece("pawn", team, pawnRow, col), pawnRow, col);
+			gm.getBoard().setPiece(createPiece(order[k], team, backRow, col), backRow, col);
+			gm.getBoard().setPiece(createPiece("pawn", team, pawnRow, col), pawnRow, col);
 		}
 	}
 
@@ -309,8 +302,8 @@ public class MainPanel extends JPanel {
 		while (placed < CARD_CELL_COUNT) {
 			int r = 3 + rand.nextInt(10);
 			int c = rand.nextInt(16);
-			if (gameBoard.isEmpty(r, c) && !gameBoard.isCardCell(r, c)) {
-				gameBoard.setCardCell(r, c, true);
+			if (gm.getBoard().isEmpty(r, c) && !gm.getBoard().isCardCell(r, c)) {
+				gm.getBoard().setCardCell(r, c, true);
 				placed++;
 			}
 		}
@@ -319,31 +312,60 @@ public class MainPanel extends JPanel {
 	//칸 클릭: 내 말 선택 -> 이동 가능 칸 클릭으로 이동
 	void onCellClick(int r, int c) {
 		if (gameOver || popup != null) return;
+
+		//카드 대상 선택 중이면 말 선택/이동 대신 대상 지정
+		if (targetingCard != null) {
+			if (targetable[r][c]) {
+				Player player = gm.getCurrentPlayer();
+				Card card = targetingCard;
+				card.useOn(gm, player, r, c);
+				player.removeCard(card);
+				cancelTargeting();
+				refreshAll();
+				showMessage("「" + card.getName() + "」 발동!");
+			} else {
+				cancelTargeting();
+				refreshBoard();
+				showMessage("카드 사용을 취소했습니다.");
+			}
+			return;
+		}
+
 		if (selected != null && movable[r][c]) {
 			movePiece(selected, r, c);
 			return;
 		}
 
-		Piece p = gameBoard.getPiece(r, c);
-		if (p != null && p.getTeam() == turn) {
+		Piece p = gm.getBoard().getPiece(r, c);
+		if (p != null && p.getTeam() == gm.getTurn()) {
 			if (p == selected) {          //같은 말 다시 누르면 선택 취소
 				clearSelection();
+			} else if (gm.isKingOnly() && !(p instanceof King)) {   //무인도 표류: 킹만 이동
+				clearSelection();
+				SoundManager.play(Sound.INVALID);
+				showMessage("이번 턴은 킹만 움직일 수 있습니다.");
 			} else if (p.isIce()) {
 				clearSelection();
 				SoundManager.play(Sound.INVALID);
 				showMessage("얼음 상태라 움직일 수 없습니다.");
 			} else {
 				selected = p;
-				movable = p.getMoves(gameBoard);
+				movable = p.getMoves(gm.getBoard());
 				SoundManager.play(Sound.SELECT);
 			}
 		} else if (p != null && selected == null) {
 			SoundManager.play(Sound.INVALID);
-			showMessage((turn == Piece.WHITE ? "백" : "흑") + " 차례입니다.");
+			showMessage((gm.getTurn() == Piece.WHITE ? "백" : "흑") + " 차례입니다.");
 		} else {
 			clearSelection();
 		}
 		refreshBoard();
+	}
+
+	//대상 선택 모드 해제
+	void cancelTargeting() {
+		targetingCard = null;
+		targetable = new boolean[16][16];
 	}
 
 	void clearSelection() {
@@ -353,9 +375,9 @@ public class MainPanel extends JPanel {
 	}
 
 	void movePiece(Piece p, int r, int c) {
-		Piece captured = gameBoard.move(p, r, c);
+		Piece captured = gm.getBoard().move(p, r, c);
 		if (captured != null) {
-			(turn == Piece.WHITE ? whiteCaptured : blackCaptured).add(captured);
+			gm.getPlayer(gm.getTurn()).addCaptured(captured);
 			SoundManager.play(Sound.CAPTURE);
 		} else {
 			SoundManager.play(Sound.MOVE);
@@ -369,14 +391,14 @@ public class MainPanel extends JPanel {
 			refreshAll();
 			gameOver = true;
 			SoundManager.play(Sound.CHECKMATE);
-			int winner = turn;
+			int winner = gm.getTurn();
 			Timer t = new Timer(800, e -> showWin(winner));
 			t.setRepeats(false);
 			t.start();
 			return;
 		}
 
-		if (gameBoard.useCardCell(r, c)) {
+		if (gm.getBoard().useCardCell(r, c)) {
 			refreshAll();
 			SoundManager.play(Sound.CARD_CELL);
 			drawCard();
@@ -438,13 +460,13 @@ public class MainPanel extends JPanel {
 	// 카드 칸 도착: 카드를 뽑아 팝업으로 보여주고, 닫으면 보관함에 넣거나(보관) 발동한 뒤(즉시) 턴을 넘긴다
 	void drawCard() {
 		Card card = pickCard();
-		List<Card> hand = (turn == Piece.WHITE) ? whiteHand : blackHand;
-		String who = (turn == Piece.WHITE) ? "백" : "흑";
+		Player player = gm.getCurrentPlayer();
+		String who = (gm.getTurn() == Piece.WHITE) ? "백" : "흑";
 
 		String caption;
 		if (card.isNow()) {
 			caption = who + ": 즉시 발동 카드!";
-		} else if (hand.size() < whiteCards.length) {
+		} else if (!player.isHandFull()) {
 			caption = who + ": 보관함에 넣었습니다";
 		} else {
 			caption = who + ": 보관함이 가득 차서 버려집니다";
@@ -452,10 +474,11 @@ public class MainPanel extends JPanel {
 
 		showPopup(new CardPopup(card, caption, true, () -> {
 			if (card.isNow()) {
-				// TODO: card.use(gm, player) - 카드 효과는 GameManager 완성 후 연결
-				showMessage("「" + card.getName() + "」 발동! (효과는 준비 중)");
-			} else if (hand.size() < whiteCards.length) {
-				hand.add(card);
+				card.use(gm, player);   //즉시 발동
+				refreshAll();
+				showMessage("「" + card.getName() + "」 발동!");
+			} else {
+				player.addCard(card);   //가득 차 있으면 안 들어감 (버려짐)
 			}
 			nextTurn();
 		}));
@@ -492,26 +515,70 @@ public class MainPanel extends JPanel {
 
 	void onHandClick(int team, int idx) {
 		if (gameOver || popup != null) return;
-		List<Card> hand = (team == Piece.WHITE) ? whiteHand : blackHand;
+		List<Card> hand = gm.getPlayer(team).getHand();
 		if (idx >= hand.size()) return;
-		if (team != turn) {
+		if (team != gm.getTurn()) {
 			SoundManager.play(Sound.INVALID);
 			showMessage("자기 차례에만 카드를 볼 수 있습니다.");
 			return;
 		}
 		SoundManager.play(Sound.CLICK);
 		Card card = hand.get(idx);
-		// TODO: 카드 사용 (대상 선택 -> card.use) 은 GameManager 완성 후
-		showPopup(new CardPopup(card, "카드 사용은 준비 중입니다", false, () -> popup = null));
+		Player player = gm.getPlayer(team);
+
+		//아직 효과가 없는 카드는 보여주기만 하고 손패에 남긴다
+		if (!card.isReady()) {
+			showPopup(new CardPopup(card, "카드 사용은 준비 중입니다", false, () -> popup = null));
+			return;
+		}
+
+		//선택 중인 카드를 다시 누르면 취소
+		if (card == targetingCard) {
+			cancelTargeting();
+			refreshBoard();
+			showMessage("카드 사용을 취소했습니다.");
+			return;
+		}
+
+		//대상이 필요 없는 카드: 바로 발동 (보관 카드는 턴을 쓰지 않음)
+		if (card.getTargetType() == Card.TARGET_NONE) {
+			cancelTargeting();
+			card.use(gm, player);
+			player.removeCard(card);
+			refreshAll();
+			showMessage("「" + card.getName() + "」 발동!");
+			return;
+		}
+
+		//대상이 필요한 카드: 지정할 수 있는 칸을 찾아서 선택 모드로
+		clearSelection();
+		boolean[][] can = new boolean[16][16];
+		boolean found = false;
+		for (int r = 0; r < 16; r++) {
+			for (int c = 0; c < 16; c++) {
+				if (card.canTarget(gm, player, r, c)) {
+					can[r][c] = true;
+					found = true;
+				}
+			}
+		}
+		if (!found) {
+			cancelTargeting();
+			refreshBoard();
+			showMessage("지정할 수 있는 대상이 없습니다.");
+			return;
+		}
+		targetingCard = card;
+		targetable = can;
+		refreshBoard();
+		showMessage("대상을 선택하세요. (카드를 다시 누르면 취소)");
 	}
 
-	//턴 넘김: 이번 턴 쪽 말의 효과 턴 감소, 성벽 턴 감소, 배경 바꾸기
+	//턴 넘김: 턴 처리는 GameManager, 여기선 배경 바꾸기와 화면 갱신만
 	void nextTurn() {
-		for (Piece p : gameBoard.getPieces(turn)) p.decreaseTurns();
-		gameBoard.decreaseWallTurns();
-
-		turn = (turn == Piece.WHITE) ? Piece.BLACK : Piece.WHITE;
-		nowBackground = (turn == Piece.WHITE) ? backgroundWhite : backgroundBlack;
+		gm.nextTurn();
+		cancelTargeting();
+		nowBackground = (gm.getTurn() == Piece.WHITE) ? backgroundWhite : backgroundBlack;
 		popup = null;
 		refreshAll();
 	}
@@ -521,18 +588,18 @@ public class MainPanel extends JPanel {
 
 	void refreshAll() {
 		refreshBoard();
-		refreshStorage(whiteStorage, whiteCaptured);
-		refreshStorage(blackStorage, blackCaptured);
-		refreshHand(whiteCards, whiteHand);
-		refreshHand(blackCards, blackHand);
+		refreshStorage(whiteStorage, gm.getPlayer(Piece.WHITE).getCaptured());
+		refreshStorage(blackStorage, gm.getPlayer(Piece.BLACK).getCaptured());
+		refreshHand(whiteCards, gm.getPlayer(Piece.WHITE).getHand());
+		refreshHand(blackCards, gm.getPlayer(Piece.BLACK).getHand());
 		repaint();
 	}
 
-	//판 위 256칸을 gameBoard 상태대로 다시 그린다
+	//판 위 256칸을 gm.getBoard() 상태대로 다시 그린다
 	void refreshBoard() {
 		for (int r = 0; r < 16; r++) {
 			for (int c = 0; c < 16; c++) {
-				Piece p = gameBoard.getPiece(r, c);
+				Piece p = gm.getBoard().getPiece(r, c);
 				pieceLabel[r][c].setIcon(p == null ? null : Images.icon(p.getImage(), CELL_SIZE));
 				effectLabel[r][c].setIcon(p == null ? null : effectIcon(p));
 				floorLabel[r][c].setIcon(floorIcon(r, c));
@@ -541,13 +608,14 @@ public class MainPanel extends JPanel {
 		board.repaint();
 	}
 
-	//바닥 표시: 선택 > 이동 가능 > 성벽 > 카드 칸
+	//바닥 표시: 선택 > 이동 가능 > 대상 > 성벽 > 카드 칸
 	ImageIcon floorIcon(int r, int c) {
 		String path = null;
 		if (selected != null && selected.getRow() == r && selected.getCol() == c) path = "images/tile_selected.png";
 		else if (movable[r][c]) path = "images/tile_movable.png";
-		else if (gameBoard.isWall(r, c)) path = "images/wall.png";
-		else if (gameBoard.isCardCell(r, c)) path = "images/tile_hidden.png";
+		else if (targetable[r][c]) path = "images/tile_movable.png";   //카드 대상
+		else if (gm.getBoard().isWall(r, c)) path = "images/wall.png";
+		else if (gm.getBoard().isCardCell(r, c)) path = "images/tile_hidden.png";
 		return path == null ? null : Images.icon(path, CELL_SIZE, CELL_SIZE);
 	}
 

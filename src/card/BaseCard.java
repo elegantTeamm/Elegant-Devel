@@ -21,6 +21,17 @@ public abstract class BaseCard implements Card {
 	public int getGrade() { return grade; }
 	public boolean isNow() { return now; }
 	public Image getImage() { return image; }
+	public boolean isReady() { return true; }   // 구현 안 된 카드는 false로 덮어씀
 
-	public abstract void use(GameManager gm, Player player);
+	// 대상이 필요 없는 카드: use(gm, player)로 바로 발동
+	public void use(GameManager gm, Player player) { }
+
+	// 대상이 필요한 카드는 아래 세 개를 덮어쓴다 (기본값: 대상 없음)
+	public int getTargetType() { return TARGET_NONE; }
+
+	public boolean canTarget(GameManager gm, Player player, int r, int c) {
+		return false;
+	}
+
+	public void useOn(GameManager gm, Player player, int r, int c) { }
 }
