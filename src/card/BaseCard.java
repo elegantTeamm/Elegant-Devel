@@ -16,7 +16,26 @@ public abstract class BaseCard implements Card {
 		this.grade = grade;
 		this.now = now;
 	}
+	
+	@Override
+	public boolean isTwoStep() {
+		return false;
+	}
 
+	@Override
+	public boolean canTarget2(GameManager gm, Player player, int r1, int c1, int r2, int c2) {
+		return false;
+	}
+
+	@Override
+	public void useOn2(GameManager gm, Player player, int r1, int c1, int r2, int c2) {
+	}
+
+	@Override
+	public boolean isOpponentPick() {
+		return false;
+	}
+	
 	public String getName() { return name; }
 	public int getGrade() { return grade; }
 	public boolean isNow() { return now; }

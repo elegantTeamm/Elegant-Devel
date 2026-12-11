@@ -24,11 +24,17 @@ public interface Card {
 	int getTargetType();
 	boolean canTarget(GameManager gm, Player player, int r, int c);   // 클릭한 칸이 대상으로 맞는지
 	void useOn(GameManager gm, Player player, int r, int c);          // 고른 칸에 효과 적용
-
+	
+	boolean isOpponentPick();   // 뽑은 사람이 아니라 상대가 대상을 고르는 즉시 카드인가
+	
 	String getName();
 	int getGrade();
 	boolean isNow();     // true = 즉시 발동, false = 보관
 	Image getImage();
 	void use(GameManager gm, Player player);
 	boolean isReady();   // false = 아직 효과 구현 안 됨
+	
+	boolean isTwoStep();   // 대상을 두 번 지정하는 카드인가
+	boolean canTarget2(GameManager gm, Player player, int r1, int c1, int r2, int c2);
+	void useOn2(GameManager gm, Player player, int r1, int c1, int r2, int c2);
 }

@@ -68,6 +68,9 @@ public class MainPanel extends JPanel {
 	boolean[][] movable = new boolean[16][16];     //선택한 말이 갈 수 있는 칸
 	Card targetingCard = null;                     //대상 선택 중인 보관 카드 (없으면 null)
 	boolean[][] targetable = new boolean[16][16];  //그 카드로 지정할 수 있는 칸
+	boolean firstChosen = false;                   //두 번 클릭 카드: 첫 번째 대상을 골랐는지
+	int firstR, firstC;                            //첫 번째로 고른 칸
+	Player pickingPlayer = null;                   //마리오네트: 대상을 고르는 상대 (없으면 null)
 	Random random = new Random();
 	CardPopup popup = null;                        //떠 있는 카드 팝업 (없으면 null)
 	boolean gameOver = false;
@@ -314,7 +317,56 @@ public class MainPanel extends JPanel {
 		if (gameOver || popup != null) return;
 
 		//카드 대상 선택 중이면 말 선택/이동 대신 대상 지정
+		//마리오네트: 상대가 자기 폰을 고를 때까지 강제 선택
+		if (pickingPlayer != null) {
+			if (targetable[r][c]) {
+				Card card = targetingCard;
+				card.useOn(gm, pickingPlayer, r, c);   //손패 카드가 아니라 removeCard 안 함
+				pickingPlayer = null;
+				cancelTargeting();
+				refreshAll();
+				showMessage("「" + card.getName() + "」 발동!");
+				nextTurn();
+			} else {
+				showMessage("폰을 선택해야 합니다.");
+			}
+			return;
+		}
+
 		if (targetingCard != null) {
+			//두 번 클릭 카드
+			if (targetingCard.isTwoStep()) {
+				Player player = gm.getCurrentPlayer();
+				Card card = targetingCard;
+				if (!targetable[r][c]) {
+					cancelTargeting();
+					refreshBoard();
+					showMessage("카드 사용을 취소했습니다.");
+				} else if (!firstChosen) {
+					//첫 번째 대상 저장 후 두 번째 대상 칸 찾기
+					firstR = r;
+					firstC = c;
+					firstChosen = true;
+					targetable = new boolean[16][16];
+					for (int i = 0; i < 16; i++) {
+						for (int j = 0; j < 16; j++) {
+							if (card.canTarget2(gm, player, firstR, firstC, i, j)) {
+								targetable[i][j] = true;
+							}
+						}
+					}
+					refreshBoard();
+					showMessage("두 번째 대상을 선택하세요. (카드를 다시 누르면 취소)");
+				} else {
+					card.useOn2(gm, player, firstR, firstC, r, c);
+					player.removeCard(card);
+					cancelTargeting();
+					refreshAll();
+					showMessage("「" + card.getName() + "」 발동!");
+				}
+				return;
+			}
+
 			if (targetable[r][c]) {
 				Player player = gm.getCurrentPlayer();
 				Card card = targetingCard;
@@ -351,6 +403,12 @@ public class MainPanel extends JPanel {
 			} else {
 				selected = p;
 				movable = p.getMoves(gm.getBoard());
+				if (p.isPawnOnly()) {   //범인은 너야: 폰처럼만 이동
+					Pawn fake = new Pawn(p.getTeam(), p.getRow(), p.getCol(), null);
+					fake.setReverse(p.isReverse());
+					fake.setNoForward(p.isNoForward());
+					movable = fake.getMoves(gm.getBoard());
+				}
 				SoundManager.play(Sound.SELECT);
 			}
 		} else if (p != null && selected == null) {
@@ -366,6 +424,8 @@ public class MainPanel extends JPanel {
 	void cancelTargeting() {
 		targetingCard = null;
 		targetable = new boolean[16][16];
+		firstChosen = false;
+		pickingPlayer = null;
 	}
 
 	void clearSelection() {
@@ -374,8 +434,20 @@ public class MainPanel extends JPanel {
 		refreshBoard();
 	}
 
+	
 	void movePiece(Piece p, int r, int c) {
 		Piece captured = gm.getBoard().move(p, r, c);
+		// 천사의 가호: 잡으려는 말에 방어막이 있으면 방어막만 없애고 공격은 막힘
+		Piece target = gm.getBoard().getPiece(r, c);
+		if (target != null && target.hasShield()) {
+			target.setShield(false);
+			SoundManager.play(Sound.INVALID);
+			selected = null;
+			movable = new boolean[16][16];
+			showMessage("방어막이 공격을 막았습니다!");
+			nextTurn();   // 공격한 말은 제자리, 턴은 소모
+			return;
+		}
 		if (captured != null) {
 			gm.getPlayer(gm.getTurn()).addCaptured(captured);
 			SoundManager.play(Sound.CAPTURE);
@@ -473,6 +545,32 @@ public class MainPanel extends JPanel {
 		}
 
 		showPopup(new CardPopup(card, caption, true, () -> {
+			if (card.isNow() && card.isOpponentPick()) {
+				//마리오네트: 상대가 대상을 고른다 (턴은 고른 뒤에 넘김)
+				popup = null;
+				Player chooser = gm.getOpponent(player);
+				boolean[][] can = new boolean[16][16];
+				boolean found = false;
+				for (int r = 0; r < 16; r++) {
+					for (int c = 0; c < 16; c++) {
+						if (card.canTarget(gm, chooser, r, c)) {
+							can[r][c] = true;
+							found = true;
+						}
+					}
+				}
+				if (!found) {
+					showMessage("고를 수 있는 폰이 없습니다.");
+					nextTurn();
+					return;
+				}
+				targetingCard = card;
+				targetable = can;
+				pickingPlayer = chooser;
+				refreshBoard();
+				showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+				return;
+			}
 			if (card.isNow()) {
 				card.use(gm, player);   //즉시 발동
 				refreshAll();
@@ -515,6 +613,7 @@ public class MainPanel extends JPanel {
 
 	void onHandClick(int team, int idx) {
 		if (gameOver || popup != null) return;
+		if (pickingPlayer != null) return;   //마리오네트 선택 중에는 카드 못 씀
 		List<Card> hand = gm.getPlayer(team).getHand();
 		if (idx >= hand.size()) return;
 		if (team != gm.getTurn()) {
@@ -612,6 +711,7 @@ public class MainPanel extends JPanel {
 	ImageIcon floorIcon(int r, int c) {
 		String path = null;
 		if (selected != null && selected.getRow() == r && selected.getCol() == c) path = "images/tile_selected.png";
+		else if (firstChosen && r == firstR && c == firstC) path = "images/tile_selected.png";   //두 번 클릭 카드의 첫 대상
 		else if (movable[r][c]) path = "images/tile_movable.png";
 		else if (targetable[r][c]) path = "images/tile_movable.png";   //카드 대상
 		else if (gm.getBoard().isWall(r, c)) path = "images/wall.png";
