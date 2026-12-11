@@ -2,6 +2,8 @@ package UI;
 
 import javax.swing.*;
 
+import game.SoundManager;
+
 public class GameFrame extends JFrame {
 	StartPanel spanel;
 	MainPanel gpanel;
@@ -11,6 +13,8 @@ public class GameFrame extends JFrame {
 		setSize(1080,720);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setResizable(false);
+
+		SoundManager.loadAll(); // 효과음 미리 불러오기
 
 		spanel = new StartPanel(this);
 		gpanel = new MainPanel(this);

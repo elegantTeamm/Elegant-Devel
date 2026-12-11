@@ -4,6 +4,9 @@ import java.awt.event.*;
 import javax.swing.*;
 import java.awt.*;
 
+import game.Sound;
+import game.SoundManager;
+
 public class StartPanel extends JPanel {
 	GameFrame win;
 	ImageIcon backIcon;
@@ -27,6 +30,7 @@ public class StartPanel extends JPanel {
 		addKeyListener(new KeyAdapter() {
 			public void keyPressed(KeyEvent e) {
 				if (e.getKeyChar() == ' ') {
+					SoundManager.play(Sound.GAME_START);
 					win.change("game");
 				}
 			}
