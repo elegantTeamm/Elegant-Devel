@@ -746,7 +746,7 @@ public class MainPanel extends JPanel {
 		else if (movable[r][c]) path = "images/tile_movable.png";
 		else if (targetable[r][c]) path = "images/tile_movable.png";   //카드 대상
 		else if (gm.getBoard().isWall(r, c)) path = "images/wall.png";
-		else if (gm.getBoard().isCardCell(r, c)) path = "images/tile_hidden.png";
+		else if (gm.getBoard().isCardCell(r, c)) path = "images/tile_card_large.png";
 		return path == null ? null : Images.icon(path, CELL_SIZE, CELL_SIZE);
 	}
 
