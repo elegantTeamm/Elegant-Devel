@@ -436,10 +436,10 @@ public class MainPanel extends JPanel {
 
 	
 	void movePiece(Piece p, int r, int c) {
-		Piece captured = gm.getBoard().move(p, r, c);
 		// 천사의 가호: 잡으려는 말에 방어막이 있으면 방어막만 없애고 공격은 막힘
+		// (옮기기 전에 확인해야 한다. 옮긴 뒤에는 그 칸에 내 말이 있다)
 		Piece target = gm.getBoard().getPiece(r, c);
-		if (target != null && target.hasShield()) {
+		if (target != null && target.isEnemy(p) && target.hasShield()) {
 			target.setShield(false);
 			SoundManager.play(Sound.INVALID);
 			selected = null;
@@ -448,6 +448,8 @@ public class MainPanel extends JPanel {
 			nextTurn();   // 공격한 말은 제자리, 턴은 소모
 			return;
 		}
+
+		Piece captured = gm.getBoard().move(p, r, c);
 		if (captured != null) {
 			gm.getPlayer(gm.getTurn()).addCaptured(captured);
 			SoundManager.play(Sound.CAPTURE);
