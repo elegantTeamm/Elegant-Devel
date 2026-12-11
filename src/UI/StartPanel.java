@@ -29,7 +29,9 @@ public class StartPanel extends JPanel {
 		setFocusable(true);
 		addKeyListener(new KeyAdapter() {
 			public void keyPressed(KeyEvent e) {
-				if (e.getKeyChar() == ' ') {
+				// 스페이스바가 켜져 있을 때만 게임 시작. 시작하면 끈다 (게임 중 스페이스바 무시)
+				if (e.getKeyChar() == ' ' && win.isSpaceEnabled()) {
+					win.setSpaceEnabled(false);
 					SoundManager.play(Sound.GAME_START);
 					win.change("game");
 				}

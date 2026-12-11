@@ -9,6 +9,11 @@ public class GameFrame extends JFrame {
 	StartPanel spanel;
 	MainPanel gpanel;
 
+	// 스페이스바로 화면을 바꿀 수 있는지
+	// 시작 화면에서 스페이스바 -> 게임 화면으로 가면서 false (게임 중에는 스페이스바 무시)
+	// 게임이 끝나면 gameEnd() 로 true -> 게임 화면에서 스페이스바 -> 시작 화면 (순환)
+	private boolean spaceEnabled = true;
+
 	public GameFrame() {
 		setTitle("뽑아라! 체스왕!");
 		setSize(1080,720);
@@ -37,6 +42,19 @@ public class GameFrame extends JFrame {
 		}
 		revalidate();
 		repaint();
+	}
+
+	public boolean isSpaceEnabled() {
+		return spaceEnabled;
+	}
+
+	public void setSpaceEnabled(boolean enabled) {
+		spaceEnabled = enabled;
+	}
+
+	// 게임이 끝났을 때 호출: 게임 화면에서 스페이스바로 시작 화면에 돌아갈 수 있게 한다
+	public void gameEnd() {
+		setSpaceEnabled(true);
 	}
 
 	public static void main(String[] args) {

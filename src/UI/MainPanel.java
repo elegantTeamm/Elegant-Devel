@@ -10,6 +10,7 @@ import java.util.Random;
 
 import javax.swing.*;
 
+import card.*;
 import chessPiece.*;
 import game.Board;
 import game.Sound;
@@ -68,6 +69,12 @@ public class MainPanel extends JPanel {
 	boolean[][] movable = new boolean[16][16];     //선택한 말이 갈 수 있는 칸
 	List<Piece> whiteCaptured = new ArrayList<>(); //백이 잡은 흑 말
 	List<Piece> blackCaptured = new ArrayList<>(); //흑이 잡은 백 말
+	List<Card> whiteHand = new ArrayList<>();      //백 보관 카드 (최대 4장)
+	List<Card> blackHand = new ArrayList<>();      //흑 보관 카드
+	Random random = new Random();
+	CardPopup popup = null;                        //떠 있는 카드 팝업 (없으면 null)
+	boolean gameOver = false;
+	WinPanel winPanel = null;                      //게임이 끝나면 위에 덮는 승리 표시
 	Map<Integer, ImageIcon> effectIconCache = new HashMap<>();
 
 
@@ -102,11 +109,12 @@ public class MainPanel extends JPanel {
 		setFocusable(true);
 		addKeyListener(new KeyAdapter() {
 			public void keyPressed(KeyEvent e) {
-				if (e.getKeyChar() == ' ') {
+				// 게임이 끝나 스페이스바가 켜졌을 때만: 판을 새로 만들고 시작 화면으로
+				if (e.getKeyChar() == ' ' && win != null && win.isSpaceEnabled()) {
+					newGame();
 					win.change("start");
 				}
 			}
-			//if(체스판 들어오면 지우기)
 		});
 	}
 
@@ -126,6 +134,9 @@ public class MainPanel extends JPanel {
 
 		add(PlayerWhite);
 		add(PlayerBlack);
+
+		addHandListener(whiteCards, Piece.WHITE);
+		addHandListener(blackCards, Piece.BLACK);
 	}
 
 	
@@ -220,7 +231,7 @@ public class MainPanel extends JPanel {
 	void initMessage() {
 		messageLabel = new JLabel("", SwingConstants.CENTER);
 		messageLabel.setBounds(BOARD_X, BOARD_Y + BOARD_SIZE + 4, BOARD_SIZE, 30);
-		messageLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+		messageLabel.setFont(Fonts.get(Font.BOLD, 16));
 		messageLabel.setForeground(Color.WHITE);
 		messageLabel.setBackground(new Color(0, 0, 0, 150));
 		messageLabel.setOpaque(false);
@@ -250,6 +261,14 @@ public class MainPanel extends JPanel {
 		gameBoard.clear();
 		whiteCaptured.clear();
 		blackCaptured.clear();
+		whiteHand.clear();
+		blackHand.clear();
+		closePopupNow();
+		if (winPanel != null) {
+			remove(winPanel);
+			winPanel = null;
+		}
+		gameOver = false;
 		selected = null;
 		movable = new boolean[16][16];
 		turn = Piece.WHITE;
@@ -257,7 +276,7 @@ public class MainPanel extends JPanel {
 
 		setupPieces(Piece.BLACK, 0, 1);   //흑: 맨 위 2줄
 		setupPieces(Piece.WHITE, 15, 14); //백: 맨 아래 2줄
-		placeCardCells(new Random());
+		placeCardCells(random);
 
 		refreshAll();
 	}
@@ -299,6 +318,7 @@ public class MainPanel extends JPanel {
 
 	//칸 클릭: 내 말 선택 -> 이동 가능 칸 클릭으로 이동
 	void onCellClick(int r, int c) {
+		if (gameOver || popup != null) return;
 		if (selected != null && movable[r][c]) {
 			movePiece(selected, r, c);
 			return;
@@ -341,15 +361,148 @@ public class MainPanel extends JPanel {
 			SoundManager.play(Sound.MOVE);
 		}
 
-		if (gameBoard.useCardCell(r, c)) {
-			SoundManager.play(Sound.CARD_CELL);
-			showMessage("카드 칸을 밟았습니다!");
-			// TODO: 카드 뽑기 + CardPopup (GameManager.pickCard 완성 후)
-		}
-
 		selected = null;
 		movable = new boolean[16][16];
-		nextTurn();
+
+		// 임시 승리 조건: 킹을 잡으면 승리 (체크메이트 판정은 GameManager 완성 후)
+		if (captured instanceof King) {
+			refreshAll();
+			gameOver = true;
+			SoundManager.play(Sound.CHECKMATE);
+			int winner = turn;
+			Timer t = new Timer(800, e -> showWin(winner));
+			t.setRepeats(false);
+			t.start();
+			return;
+		}
+
+		if (gameBoard.useCardCell(r, c)) {
+			refreshAll();
+			SoundManager.play(Sound.CARD_CELL);
+			drawCard();
+		} else {
+			nextTurn();
+		}
+	}
+
+
+	// 승리 표시를 게임 화면 위에 덮고, 스페이스바로 시작 화면에 갈 수 있게 한다
+	void showWin(int winner) {
+		winPanel = new WinPanel(winner);
+		winPanel.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
+		add(winPanel, 0);
+		revalidate();
+		repaint();
+		if (win != null) win.gameEnd();
+	}
+
+
+	// ===================== 카드 =====================
+
+	// 임시 카드 뽑기 (GameManager.pickCard 완성 후 옮김)
+	// 이로운 80% (일반 65 / 희귀 25 / 전설 8 / 레전더리 2), 해로운 20% (위험 65 / 치명 25 / 절망 8 → 비율대로 정규화)
+	Card pickCard() {
+		int grade;
+		if (random.nextDouble() < 0.8) {
+			grade = pickWeighted(new int[] { Card.NORMAL, Card.RARE, Card.EPIC, Card.LEGENDARY }, new double[] { 65, 25, 8, 2 });
+		} else {
+			grade = pickWeighted(new int[] { Card.DANGER, Card.FATAL, Card.DESPAIR }, new double[] { 65, 25, 8 });
+		}
+		List<Card> same = new ArrayList<>();
+		for (Card c : allCards()) if (c.getGrade() == grade) same.add(c);
+		return same.get(random.nextInt(same.size()));
+	}
+
+	int pickWeighted(int[] values, double[] weights) {
+		double sum = 0;
+		for (double w : weights) sum += w;
+		double x = random.nextDouble() * sum;
+		for (int i = 0; i < values.length; i++) {
+			x -= weights[i];
+			if (x < 0) return values[i];
+		}
+		return values[values.length - 1];
+	}
+
+	static List<Card> allCards() {
+		List<Card> list = new ArrayList<>();
+		list.add(new SneakStepCard());  list.add(new IceCard());       list.add(new MarchCard());
+		list.add(new PawnReviveCard()); list.add(new PromotionCard()); list.add(new WallCard());
+		list.add(new DemoteCard());     list.add(new SkipTurnCard());  list.add(new SacrificeCard());
+		list.add(new ShieldCard());     list.add(new EarthquakeCard()); list.add(new HolePocketCard());
+		list.add(new PawnRunawayCard()); list.add(new CastawayCard()); list.add(new BurnoutCard());
+		list.add(new BetrayalCard());   list.add(new FallenQueenCard());
+		return list;
+	}
+
+	// 카드 칸 도착: 카드를 뽑아 팝업으로 보여주고, 닫으면 보관함에 넣거나(보관) 발동한 뒤(즉시) 턴을 넘긴다
+	void drawCard() {
+		Card card = pickCard();
+		List<Card> hand = (turn == Piece.WHITE) ? whiteHand : blackHand;
+		String who = (turn == Piece.WHITE) ? "백" : "흑";
+
+		String caption;
+		if (card.isNow()) {
+			caption = who + ": 즉시 발동 카드!";
+		} else if (hand.size() < whiteCards.length) {
+			caption = who + ": 보관함에 넣었습니다";
+		} else {
+			caption = who + ": 보관함이 가득 차서 버려집니다";
+		}
+
+		showPopup(new CardPopup(card, caption, true, () -> {
+			if (card.isNow()) {
+				// TODO: card.use(gm, player) - 카드 효과는 GameManager 완성 후 연결
+				showMessage("「" + card.getName() + "」 발동! (효과는 준비 중)");
+			} else if (hand.size() < whiteCards.length) {
+				hand.add(card);
+			}
+			nextTurn();
+		}));
+	}
+
+	void showPopup(CardPopup p) {
+		closePopupNow();
+		popup = p;
+		p.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
+		add(p, 0); // 맨 위에
+		revalidate();
+		repaint();
+	}
+
+	void closePopupNow() {
+		if (popup != null) {
+			remove(popup);
+			popup = null;
+			repaint();
+		}
+	}
+
+	// 보관 카드 슬롯 클릭: 자기 차례에 자기 카드를 누르면 카드 앞면을 크게 보여준다
+	void addHandListener(JLabel[] slots, int team) {
+		for (int i = 0; i < slots.length; i++) {
+			final int idx = i;
+			slots[i].addMouseListener(new MouseAdapter() {
+				public void mousePressed(MouseEvent e) {
+					onHandClick(team, idx);
+				}
+			});
+		}
+	}
+
+	void onHandClick(int team, int idx) {
+		if (gameOver || popup != null) return;
+		List<Card> hand = (team == Piece.WHITE) ? whiteHand : blackHand;
+		if (idx >= hand.size()) return;
+		if (team != turn) {
+			SoundManager.play(Sound.INVALID);
+			showMessage("자기 차례에만 카드를 볼 수 있습니다.");
+			return;
+		}
+		SoundManager.play(Sound.CLICK);
+		Card card = hand.get(idx);
+		// TODO: 카드 사용 (대상 선택 -> card.use) 은 GameManager 완성 후
+		showPopup(new CardPopup(card, "카드 사용은 준비 중입니다", false, () -> popup = null));
 	}
 
 	//턴 넘김: 이번 턴 쪽 말의 효과 턴 감소, 성벽 턴 감소, 배경 바꾸기
@@ -359,6 +512,7 @@ public class MainPanel extends JPanel {
 
 		turn = (turn == Piece.WHITE) ? Piece.BLACK : Piece.WHITE;
 		nowBackground = (turn == Piece.WHITE) ? backgroundWhite : backgroundBlack;
+		popup = null;
 		refreshAll();
 	}
 
@@ -369,6 +523,8 @@ public class MainPanel extends JPanel {
 		refreshBoard();
 		refreshStorage(whiteStorage, whiteCaptured);
 		refreshStorage(blackStorage, blackCaptured);
+		refreshHand(whiteCards, whiteHand);
+		refreshHand(blackCards, blackHand);
 		repaint();
 	}
 
@@ -414,6 +570,25 @@ public class MainPanel extends JPanel {
 			g.dispose();
 			return new ImageIcon(img);
 		});
+	}
+
+	//카드 보관함: 등급 색 뒷면 + 마우스를 올리면 카드 이름과 설명
+	void refreshHand(JLabel[] slots, List<Card> hand) {
+		for (int i = 0; i < slots.length; i++) {
+			if (i < hand.size()) {
+				Card c = hand.get(i);
+				Rectangle b = slots[i].getBounds();
+				int h = b.height - 4, w = h * 3 / 4;
+				if (w > b.width - 4) { w = b.width - 4; h = w * 4 / 3; }
+				slots[i].setHorizontalAlignment(SwingConstants.CENTER);
+				slots[i].setIcon(Images.icon(CardInfo.backImage(c.getGrade()), w, h));
+				slots[i].setToolTipText("<html><b>" + c.getName() + "</b> (" + CardInfo.gradeName(c.getGrade()) + ")<br>"
+						+ CardInfo.description(c) + "</html>");
+			} else {
+				slots[i].setIcon(null);
+				slots[i].setToolTipText(null);
+			}
+		}
 	}
 
 	//말 보관함: 잡은 말을 최근 것부터 최대 5개 표시
