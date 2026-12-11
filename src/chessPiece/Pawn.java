@@ -12,17 +12,18 @@ public class Pawn extends Piece {
 
 	@Override
 	public boolean[][] getMoves(Board board) {
-		boolean[][] moves = new boolean[BOARD_SIZE][BOARD_SIZE];
+		boolean[][] moves = new boolean[16][16];
 
-		// 이동 방향: 백은 위(-1), 흑은 아래(+1)
+		// 이동 방향: 백은 (-1), 흑(1)
 		int dir = 1;
 		if (team == WHITE) {
 			dir = -1;
 		}
-		if (isReverse) {          // 마리오네트면 반대
+		if (isReverse) {          
 			dir = -dir;
 		}
-
+		
+		// 마리오네트면 반대
 		int r = row + dir;        // 앞 1칸의 행
 		int r2 = row + dir * 2;   // 앞 2칸의 행
 
