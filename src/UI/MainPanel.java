@@ -1,7 +1,19 @@
 package UI;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
 import javax.swing.*;
+
+import chessPiece.*;
+import game.Board;
+import game.Sound;
+import game.SoundManager;
 
 public class MainPanel extends JPanel {
 	GameFrame win;
@@ -39,8 +51,24 @@ public class MainPanel extends JPanel {
 	JPanel[][] chess=new JPanel[16][16];
 
 	
-	JLabel[][] effectLabel = new JLabel[16][16];  //효과
+	// 칸 하나에 JLabel 3장을 겹친다. 위에서부터 효과 -> 말 -> 바닥
+	JLabel[][] effectLabel = new JLabel[16][16];  //효과 (얼음, 보호막 등 말 위에 덮는 표시)
 	JLabel[][] pieceLabel = new JLabel[16][16];    //체스 말
+	JLabel[][] floorLabel = new JLabel[16][16];    //바닥 (선택, 이동 가능, 카드 칸, 성벽)
+
+	JLabel messageLabel;   //체스판 아래 안내 메시지
+	Timer messageTimer;    //메시지 자동으로 숨기기
+
+	// ===== 게임 상태 =====
+	// 임시: GameManager 가 완성되면 턴, 시작 배치, 이동 처리는 그쪽으로 옮긴다
+	static final int CARD_CELL_COUNT = 8;
+	Board gameBoard = new Board();
+	int turn = Piece.WHITE;
+	Piece selected = null;                         //선택한 말 (없으면 null)
+	boolean[][] movable = new boolean[16][16];     //선택한 말이 갈 수 있는 칸
+	List<Piece> whiteCaptured = new ArrayList<>(); //백이 잡은 흑 말
+	List<Piece> blackCaptured = new ArrayList<>(); //흑이 잡은 백 말
+	Map<Integer, ImageIcon> effectIconCache = new HashMap<>();
 
 
 	ImageIcon backgroundWhite;   //백 턴 배경
@@ -66,8 +94,10 @@ public class MainPanel extends JPanel {
 		backgroundBlack = new ImageIcon("images/blackback.png");
 		nowBackground=backgroundWhite; // 현재 턴의 배경을 저장
 
+		initMessage();
 		initPlayerPanel();
 		initBoard();
+		newGame();
 
 		setFocusable(true);
 		addKeyListener(new KeyAdapter() {
@@ -151,14 +181,25 @@ public class MainPanel extends JPanel {
 				chess[i][j].setLayout(null);
 				chess[i][j].setOpaque(false);
 
-				pieceLabel[i][j] =  new JLabel();
 				effectLabel[i][j] = new JLabel();
+				pieceLabel[i][j] =  new JLabel();
+				floorLabel[i][j] = new JLabel();
 
-				pieceLabel[i][j].setBounds(0,0,CELL_SIZE,CELL_SIZE);
 				effectLabel[i][j].setBounds(0,0,CELL_SIZE,CELL_SIZE);
+				pieceLabel[i][j].setBounds(0,0,CELL_SIZE,CELL_SIZE);
+				floorLabel[i][j].setBounds(0,0,CELL_SIZE,CELL_SIZE);
 
-				chess[i][j].add(pieceLabel[i][j]);
+				// 먼저 add 한 것이 위에 그려진다: 효과 -> 말 -> 바닥
 				chess[i][j].add(effectLabel[i][j]);
+				chess[i][j].add(pieceLabel[i][j]);
+				chess[i][j].add(floorLabel[i][j]);
+
+				final int r = i, c = j;
+				chess[i][j].addMouseListener(new MouseAdapter() {
+					public void mousePressed(MouseEvent e) {
+						onCellClick(r, c);
+					}
+				});
 
 				board.add(chess[i][j]);
 			}
@@ -172,6 +213,223 @@ public class MainPanel extends JPanel {
 
 		add(board);
 		add(boardImage);
+	}
+
+
+	//체스판 아래 안내 메시지 칸
+	void initMessage() {
+		messageLabel = new JLabel("", SwingConstants.CENTER);
+		messageLabel.setBounds(BOARD_X, BOARD_Y + BOARD_SIZE + 4, BOARD_SIZE, 30);
+		messageLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+		messageLabel.setForeground(Color.WHITE);
+		messageLabel.setBackground(new Color(0, 0, 0, 150));
+		messageLabel.setOpaque(false);
+		add(messageLabel);
+
+		messageTimer = new Timer(2000, e -> {
+			messageLabel.setText("");
+			messageLabel.setOpaque(false);
+			repaint();
+		});
+		messageTimer.setRepeats(false);
+	}
+
+	//안내 메시지를 2초 동안 보여준다
+	void showMessage(String text) {
+		messageLabel.setText(text);
+		messageLabel.setOpaque(true);
+		messageTimer.restart();
+		repaint();
+	}
+
+
+	// ===================== 게임 진행 (임시) =====================
+
+	//새 게임: 판 비우고 말 배치, 카드 칸 배치, 백부터 시작
+	void newGame() {
+		gameBoard.clear();
+		whiteCaptured.clear();
+		blackCaptured.clear();
+		selected = null;
+		movable = new boolean[16][16];
+		turn = Piece.WHITE;
+		nowBackground = backgroundWhite;
+
+		setupPieces(Piece.BLACK, 0, 1);   //흑: 맨 위 2줄
+		setupPieces(Piece.WHITE, 15, 14); //백: 맨 아래 2줄
+		placeCardCells(new Random());
+
+		refreshAll();
+	}
+
+	//가운데 8열(4~11열)에 일반 체스와 같은 배치
+	void setupPieces(int team, int backRow, int pawnRow) {
+		String[] order = {"rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"};
+		for (int k = 0; k < 8; k++) {
+			int col = 4 + k;
+			gameBoard.setPiece(createPiece(order[k], team, backRow, col), backRow, col);
+			gameBoard.setPiece(createPiece("pawn", team, pawnRow, col), pawnRow, col);
+		}
+	}
+
+	Piece createPiece(String name, int team, int r, int c) {
+		Image img = Images.piece(name, team);
+		switch (name) {
+			case "king":   return new King(team, r, c, img);
+			case "queen":  return new Queen(team, r, c, img);
+			case "rook":   return new Rook(team, r, c, img);
+			case "bishop": return new Bishop(team, r, c, img);
+			case "knight": return new Knight(team, r, c, img);
+			default:       return new Pawn(team, r, c, img);
+		}
+	}
+
+	//숨은 발판: 시작 구역과 떨어진 3~12행의 빈 칸 중 랜덤
+	void placeCardCells(Random rand) {
+		int placed = 0;
+		while (placed < CARD_CELL_COUNT) {
+			int r = 3 + rand.nextInt(10);
+			int c = rand.nextInt(16);
+			if (gameBoard.isEmpty(r, c) && !gameBoard.isCardCell(r, c)) {
+				gameBoard.setCardCell(r, c, true);
+				placed++;
+			}
+		}
+	}
+
+	//칸 클릭: 내 말 선택 -> 이동 가능 칸 클릭으로 이동
+	void onCellClick(int r, int c) {
+		if (selected != null && movable[r][c]) {
+			movePiece(selected, r, c);
+			return;
+		}
+
+		Piece p = gameBoard.getPiece(r, c);
+		if (p != null && p.getTeam() == turn) {
+			if (p == selected) {          //같은 말 다시 누르면 선택 취소
+				clearSelection();
+			} else if (p.isIce()) {
+				clearSelection();
+				SoundManager.play(Sound.INVALID);
+				showMessage("얼음 상태라 움직일 수 없습니다.");
+			} else {
+				selected = p;
+				movable = p.getMoves(gameBoard);
+				SoundManager.play(Sound.SELECT);
+			}
+		} else if (p != null && selected == null) {
+			SoundManager.play(Sound.INVALID);
+			showMessage((turn == Piece.WHITE ? "백" : "흑") + " 차례입니다.");
+		} else {
+			clearSelection();
+		}
+		refreshBoard();
+	}
+
+	void clearSelection() {
+		selected = null;
+		movable = new boolean[16][16];
+		refreshBoard();
+	}
+
+	void movePiece(Piece p, int r, int c) {
+		Piece captured = gameBoard.move(p, r, c);
+		if (captured != null) {
+			(turn == Piece.WHITE ? whiteCaptured : blackCaptured).add(captured);
+			SoundManager.play(Sound.CAPTURE);
+		} else {
+			SoundManager.play(Sound.MOVE);
+		}
+
+		if (gameBoard.useCardCell(r, c)) {
+			SoundManager.play(Sound.CARD_CELL);
+			showMessage("카드 칸을 밟았습니다!");
+			// TODO: 카드 뽑기 + CardPopup (GameManager.pickCard 완성 후)
+		}
+
+		selected = null;
+		movable = new boolean[16][16];
+		nextTurn();
+	}
+
+	//턴 넘김: 이번 턴 쪽 말의 효과 턴 감소, 성벽 턴 감소, 배경 바꾸기
+	void nextTurn() {
+		for (Piece p : gameBoard.getPieces(turn)) p.decreaseTurns();
+		gameBoard.decreaseWallTurns();
+
+		turn = (turn == Piece.WHITE) ? Piece.BLACK : Piece.WHITE;
+		nowBackground = (turn == Piece.WHITE) ? backgroundWhite : backgroundBlack;
+		refreshAll();
+	}
+
+
+	// ===================== 화면 갱신 =====================
+
+	void refreshAll() {
+		refreshBoard();
+		refreshStorage(whiteStorage, whiteCaptured);
+		refreshStorage(blackStorage, blackCaptured);
+		repaint();
+	}
+
+	//판 위 256칸을 gameBoard 상태대로 다시 그린다
+	void refreshBoard() {
+		for (int r = 0; r < 16; r++) {
+			for (int c = 0; c < 16; c++) {
+				Piece p = gameBoard.getPiece(r, c);
+				pieceLabel[r][c].setIcon(p == null ? null : Images.icon(p.getImage(), CELL_SIZE));
+				effectLabel[r][c].setIcon(p == null ? null : effectIcon(p));
+				floorLabel[r][c].setIcon(floorIcon(r, c));
+			}
+		}
+		board.repaint();
+	}
+
+	//바닥 표시: 선택 > 이동 가능 > 성벽 > 카드 칸
+	ImageIcon floorIcon(int r, int c) {
+		String path = null;
+		if (selected != null && selected.getRow() == r && selected.getCol() == c) path = "images/tile_selected.png";
+		else if (movable[r][c]) path = "images/tile_movable.png";
+		else if (gameBoard.isWall(r, c)) path = "images/wall.png";
+		else if (gameBoard.isCardCell(r, c)) path = "images/tile_hidden.png";
+		return path == null ? null : Images.icon(path, CELL_SIZE, CELL_SIZE);
+	}
+
+	//말 위에 덮는 상태 효과. 여러 개면 한 장에 겹쳐 그린다
+	ImageIcon effectIcon(Piece p) {
+		int flags = (p.isIce() ? 1 : 0) | (p.hasShield() ? 2 : 0) | (p.isReverse() ? 4 : 0)
+				| (p.isPawnOnly() ? 8 : 0) | (p.isNoForward() ? 16 : 0);
+		if (flags == 0) return null;
+		return effectIconCache.computeIfAbsent(flags, f -> {
+			BufferedImage img = new BufferedImage(CELL_SIZE, CELL_SIZE, BufferedImage.TYPE_INT_ARGB);
+			Graphics2D g = img.createGraphics();
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			int badge = CELL_SIZE / 2;
+			if ((f & 1) != 0) g.drawImage(Images.get("images/ice.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			if ((f & 2) != 0) g.drawImage(Images.get("images/shield.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			if ((f & 4) != 0) g.drawImage(Images.get("images/marionette.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			//작은 뱃지는 오른쪽 아래 / 왼쪽 아래
+			if ((f & 8) != 0) g.drawImage(Images.get("images/detective.png"), CELL_SIZE - badge, CELL_SIZE - badge, badge, badge, null);
+			if ((f & 16) != 0) g.drawImage(Images.get("images/strike.png"), 0, CELL_SIZE - badge, badge, badge, null);
+			g.dispose();
+			return new ImageIcon(img);
+		});
+	}
+
+	//말 보관함: 잡은 말을 최근 것부터 최대 5개 표시
+	void refreshStorage(JLabel[] slots, List<Piece> captured) {
+		int start = Math.max(0, captured.size() - slots.length);
+		for (int i = 0; i < slots.length; i++) {
+			int idx = start + i;
+			if (idx < captured.size()) {
+				Rectangle b = slots[i].getBounds();
+				int size = Math.min(b.width, b.height);
+				slots[i].setHorizontalAlignment(SwingConstants.CENTER);
+				slots[i].setIcon(Images.icon(captured.get(idx).getImage(), size));
+			} else {
+				slots[i].setIcon(null);
+			}
+		}
 	}
 
 
