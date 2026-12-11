@@ -2,6 +2,7 @@ package UI;
 
 import javax.swing.*;
 
+import game.Bgm;
 import game.SoundManager;
 
 public class GameFrame extends JFrame {
@@ -21,15 +22,18 @@ public class GameFrame extends JFrame {
 		setContentPane(spanel);
 		setVisible(true);
 		spanel.requestFocus();
+		SoundManager.playBgm(Bgm.START);
 	}
 
 	void change(String panelName) {
 		if (panelName.equals("start")) {
 			setContentPane(spanel);
 			spanel.requestFocus();
+			SoundManager.playBgm(Bgm.START);
 		} else if (panelName.equals("game")) {
 			setContentPane(gpanel);
 			gpanel.requestFocus();
+			SoundManager.playBgm(Bgm.GAME);
 		}
 		revalidate();
 		repaint();
