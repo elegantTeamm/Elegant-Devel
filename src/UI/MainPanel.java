@@ -78,7 +78,7 @@ public class MainPanel extends JPanel {
 	Map<Integer, ImageIcon> effectIconCache = new HashMap<>();
 
 
-	ImageIcon backgroundWhite;   //백 턴 배경
+	ImageIcon backgroundWhite;   //백 턴 배경  
 	ImageIcon backgroundBlack;   //흑 턴 배경
 	ImageIcon nowBackground;     //현재 턴 배경
 

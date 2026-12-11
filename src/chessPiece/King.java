@@ -12,7 +12,6 @@ public class King extends Piece {
 	@Override
 	public boolean[][] getMoves(Board board) {
 		boolean[][] moves = new boolean[BOARD_SIZE][BOARD_SIZE];
-
 		// 8방향 (행 변화, 열 변화)
 		int[] dr = { -1, 1, 0, 0, -1, -1, 1, 1 };
 		int[] dc = { 0, 0, -1, 1, -1, 1, -1, 1 };
@@ -25,12 +24,10 @@ public class King extends Piece {
 			if (!inBoard(r, c)) {
 				continue;
 			}
-
 			// 성벽이면 못 감
 			if (board.isWall(r, c)) {
 				continue;
 			}
-
 			Piece other = board.getPiece(r, c);
 
 			if (other == null) {

@@ -1,7 +1,6 @@
 package card;
 
 import java.awt.Image;
-
 import game.GameManager;
 import game.Player;
 
