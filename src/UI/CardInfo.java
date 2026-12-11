@@ -1,6 +1,7 @@
 package UI;
 
 import java.awt.Color;
+import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -45,6 +46,35 @@ public class CardInfo {
 		DESCRIPTIONS.put("BurnoutCard", "자신의 말 중 랜덤 하나(퀸·킹 제외)가 게임 끝까지 전진하지 못한다.");
 		DESCRIPTIONS.put("BetrayalCard", "상대가 내 폰 하나를 골라 자기 말로 만든다. 이동 방향도 반대가 된다.");
 		DESCRIPTIONS.put("FallenQueenCard", "자신의 퀸이 그 자리에서 폰으로 강등된다. 퀸이 없으면 룩 하나가 강등된다.");
+	}
+
+	// 카드 앞면 그림 (이름, 능력, 일러스트가 합쳐진 완성본)
+	private static final Map<String, String> FRONT_IMAGES = new HashMap<>();
+	static {
+		FRONT_IMAGES.put("SneakStepCard", "images/card_common_sneak_step.jpg");
+		FRONT_IMAGES.put("IceCard", "images/card_common_ice.jpg");
+		FRONT_IMAGES.put("MarchCard", "images/card_common_march.jpg");
+		FRONT_IMAGES.put("PawnReviveCard", "images/card_common_pawn_revive.jpg");
+		FRONT_IMAGES.put("PromotionCard", "images/card_rare_promotion.jpg");
+		FRONT_IMAGES.put("WallCard", "images/card_rare_wall.jpg");
+		FRONT_IMAGES.put("DemoteCard", "images/card_rare_demote.jpg");
+		FRONT_IMAGES.put("SkipTurnCard", "images/card_legend_skip_turn.jpg");
+		FRONT_IMAGES.put("SacrificeCard", "images/card_legend_sacrifice.jpg");
+		FRONT_IMAGES.put("ShieldCard", "images/card_legend_shield.jpg");
+		FRONT_IMAGES.put("EarthquakeCard", "images/card_legendary_earthquake.jpg");
+		FRONT_IMAGES.put("HolePocketCard", "images/card_danger_hole_pocket.jpg");
+		FRONT_IMAGES.put("PawnRunawayCard", "images/card_danger_pawn_runaway.jpg");
+		FRONT_IMAGES.put("CastawayCard", "images/card_danger_castaway.jpg");
+		FRONT_IMAGES.put("BurnoutCard", "images/card_fatal_burnout.jpg");
+		FRONT_IMAGES.put("BetrayalCard", "images/card_fatal_betrayal.jpg");
+		FRONT_IMAGES.put("FallenQueenCard", "images/card_despair_fallen_queen.jpg");
+	}
+
+	// 카드 앞면 그림 경로. 그림 파일이 없으면 null (그때는 코드로 앞면을 그린다)
+	public static String frontImage(Card card) {
+		String path = FRONT_IMAGES.get(card.getClass().getSimpleName());
+		if (path == null || !new File(path).exists()) return null;
+		return path;
 	}
 
 	private static int safe(int grade) {

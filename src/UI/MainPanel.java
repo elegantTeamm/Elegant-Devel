@@ -125,11 +125,19 @@ public class MainPanel extends JPanel {
 		 PlayerWhite.setLayout(null); 
 		 PlayerBlack.setLayout(null);
 		  
+		// 두 사진은 같은 비율로 그려졌지만 원본 전체 크기가 달라서(백 1579, 흑 1448),
+		// 각자 너비에 맞춰 줄이면 보관함 칸 크기가 달라진다.
+		// -> 둘 다 백 사진 기준의 같은 배율로 줄여서 보관함 칸 크기를 맞춘다.
+		double scale = (double) PANEL_W / new ImageIcon(WHITE_PANEL_IMG).getIconWidth();
+
+		// 흑 판은 카드 칸 줄의 가운데가 백과 세로로 나란하도록 가로 위치를 옮긴다
+		int blackX = PANEL_X + (int) Math.round((rowCenter(WHITE_CARD_RECT) - rowCenter(BLACK_CARD_RECT)) * scale);
+
 		//player패널 상태 함수 (위치/크기/사진도 여기서 설정)
 		PlayerPanelsetting(PlayerWhite, whiteCards, whiteStorage,
-				WHITE_PANEL_IMG, WHITE_PANEL_Y, WHITE_CARD_RECT, WHITE_PIECE_RECT);
+				WHITE_PANEL_IMG, PANEL_X, WHITE_PANEL_Y, scale, WHITE_CARD_RECT, WHITE_PIECE_RECT);
 		PlayerPanelsetting(PlayerBlack, blackCards, blackStorage,
-				BLACK_PANEL_IMG, BLACK_PANEL_Y, BLACK_CARD_RECT, BLACK_PIECE_RECT);
+				BLACK_PANEL_IMG, blackX, BLACK_PANEL_Y, scale, BLACK_CARD_RECT, BLACK_PIECE_RECT);
 
 		add(PlayerWhite);
 		add(PlayerBlack);
@@ -140,17 +148,23 @@ public class MainPanel extends JPanel {
 
 	
 
+	//원본 사진 기준 칸 줄의 가운데 x (첫 칸 왼쪽 ~ 마지막 칸 오른쪽)
+	static double rowCenter(int[][] rect) {
+		int[] last = rect[rect.length - 1];
+		return (rect[0][0] + last[0] + last[2]) / 2.0;
+	}
+
 	//player패널에 카드,보관 말 저장
 	void PlayerPanelsetting(JPanel playerPanel, JLabel card[], JLabel pieceStorage[],
-			String imagePath, int panelY, int[][] cardRect, int[][] pieceRect) {
+			String imagePath, int panelX, int panelY, double scale, int[][] cardRect, int[][] pieceRect) {
 
-		// 사진 원본 크기 -> 패널 너비(PANEL_W)에 맞춘 축소 비율
+		// 사진 원본 크기 x 배율 (두 판 모두 같은 배율)
 		ImageIcon raw = new ImageIcon(imagePath);
-		double scale = (double) PANEL_W / raw.getIconWidth();
+		int panelW = (int) Math.round(raw.getIconWidth() * scale);
 		int panelH = (int) Math.round(raw.getIconHeight() * scale);
 
 		// 패널 위치/크기 (사진 비율 그대로)
-		playerPanel.setBounds(PANEL_X, panelY, PANEL_W, panelH);
+		playerPanel.setBounds(panelX, panelY, panelW, panelH);
 		playerPanel.setOpaque(false);
 
 		// 카드 보관함 4칸 (사진의 카드 칸 위에 겹치게)
@@ -170,9 +184,9 @@ public class MainPanel extends JPanel {
 		}
 
 		// 플레이어 판 사진 (마지막에 add 해야 칸들 뒤쪽에 깔림)
-		Image img = raw.getImage().getScaledInstance(PANEL_W, panelH, Image.SCALE_SMOOTH);
+		Image img = raw.getImage().getScaledInstance(panelW, panelH, Image.SCALE_SMOOTH);
 		JLabel panelImage = new JLabel(new ImageIcon(img));
-		panelImage.setBounds(0, 0, PANEL_W, panelH);
+		panelImage.setBounds(0, 0, panelW, panelH);
 		playerPanel.add(panelImage);
 	}
 
@@ -602,20 +616,18 @@ public class MainPanel extends JPanel {
 		}));
 	}
 
+	//카드 창(새 JFrame)을 게임 화면 가운데에 띄운다. 창이 떠 있는 동안 판 클릭은 무시
 	void showPopup(CardPopup p) {
 		closePopupNow();
 		popup = p;
-		p.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
-		add(p, 0); // 맨 위에
-		revalidate();
-		repaint();
+		p.open(this);
 	}
 
+	//떠 있는 카드 창을 결과 처리 없이 닫는다 (새 게임 등)
 	void closePopupNow() {
 		if (popup != null) {
-			remove(popup);
+			popup.closeSilently();
 			popup = null;
-			repaint();
 		}
 	}
 
@@ -768,7 +780,8 @@ public class MainPanel extends JPanel {
 				int h = b.height - 4, w = h * 3 / 4;
 				if (w > b.width - 4) { w = b.width - 4; h = w * 4 / 3; }
 				slots[i].setHorizontalAlignment(SwingConstants.CENTER);
-				slots[i].setIcon(Images.icon(CardInfo.backImage(c.getGrade()), w, h));
+				String front = CardInfo.frontImage(c);   //앞면 그림이 있으면 앞면, 없으면 등급 뒷면
+				slots[i].setIcon(Images.icon(front != null ? front : CardInfo.backImage(c.getGrade()), w, h));
 				slots[i].setToolTipText("<html><b>" + c.getName() + "</b> (" + CardInfo.gradeName(c.getGrade()) + ")<br>"
 						+ CardInfo.description(c) + "</html>");
 			} else {
