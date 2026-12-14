@@ -538,6 +538,12 @@ public class MainPanel extends JPanel {
 		selected = null;
 		movable = new boolean[16][16];
 
+		// 폰 승급: 상대 쪽 끝줄(백 0행, 흑 15행)에 닿으면 효과 없는 새 룩으로 바꾼다
+		int lastRow = (p.getTeam() == Piece.WHITE) ? 0 : 15;
+		if (p instanceof Pawn && r == lastRow && !(captured instanceof King)) {
+			gm.getBoard().setPiece(createPiece("rook", p.getTeam(), r, c), r, c);
+		}
+
 		// 예외 대비: 킹이 잡히면 배너 없이 바로 승리 (정상이면 체크메이트로 먼저 끝난다)
 		if (captured instanceof King) {
 			refreshAll();
@@ -731,15 +737,19 @@ public class MainPanel extends JPanel {
 			showMessage("상대의 턴이 건너뛰어졌습니다!");
 		}
 
-		// 새 턴의 팀 검사: 체크메이트 -> 둘 수 없음 -> 체크
+		// 새 턴의 팀 검사: 체크메이트 -> 무승부 -> 둘 수 없음 -> 체크
 		int team = gm.getTurn();
 		int enemy = (team == Piece.WHITE) ? Piece.BLACK : Piece.WHITE;
 		if (gm.isCheckmate(team)) {
 			endGame(enemy);
 			return;
 		}
+		if (gm.isDraw(team)) {
+			endGame(WinFrame.DRAW);
+			return;
+		}
 		if (!gm.hasLegalMove(team)) {
-			// 스테일메이트 (또는 추가 턴이라 체크메이트가 안 되는 경우): 턴을 넘긴다
+			// 추가 턴이라 체크메이트가 안 되는 경우: 턴을 넘긴다
 			if (passCount < 2) {   //양쪽 다 못 두면 무한히 넘기지 않게
 				passCount++;
 				nextTurn();
@@ -756,14 +766,21 @@ public class MainPanel extends JPanel {
 		}
 	}
 
-	// 체크메이트: 배너를 3.5초 보여준 뒤 승리 창을 띄우고 스페이스바를 켠다
+	// 체크메이트: 배너를 3.5초 보여준 뒤 승리 창을 띄운다. 무승부는 바로 무승부 창. 스페이스바를 켠다
 	void endGame(final int winner) {
 		gameOver = true;   //배너가 떠 있는 동안 클릭 무시
 		selected = null;
 		movable = new boolean[16][16];
 		refreshAll();
-		SoundManager.play(Sound.CHECKMATE);
 
+		// 무승부: 배너 없이 바로 무승부 창
+		if (winner == WinFrame.DRAW) {
+			showWin(winner);
+			if (win != null) win.gameEnd();
+			return;
+		}
+
+		SoundManager.play(Sound.CHECKMATE);
 		banner = new CheckmateBanner();
 		banner.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
 		add(banner, 0);   //맨 위에

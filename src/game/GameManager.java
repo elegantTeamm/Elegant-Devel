@@ -189,6 +189,15 @@ public class GameManager {
 		return isCheck(team) && !hasLegalMove(team);
 	}
 
+	// 무승부: 체크가 아닌데 둘 수가 없음(스테일메이트), 또는 양쪽 다 킹만 남음
+	public boolean isDraw(int team) {
+		if (board.getPieces(Piece.WHITE).size() == 1 && board.getPieces(Piece.BLACK).size() == 1
+				&& board.findKing(Piece.WHITE) != null && board.findKing(Piece.BLACK) != null) {
+			return true;
+		}
+		return !isCheck(team) && !hasLegalMove(team);
+	}
+
 	// ===== 카드 뽑기 =====
 	// 이로운 80% (일반 65 / 희귀 25 / 전설 8 / 레전더리 2), 해로운 20% (위험 65 / 치명 25 / 절망 8 → 비율대로 정규화)
 	public Card pickCard() {

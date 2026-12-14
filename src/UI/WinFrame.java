@@ -9,9 +9,10 @@ import chessPiece.Piece;
 // 게임이 끝나면 따로 뜨는 승리 창 (JFrame). 이긴 팀 색의 승리 그림을 보여준다.
 // 창의 닫기(X) 버튼으로 닫는다.
 public class WinFrame extends JFrame {
+	public static final int DRAW = -1;   // 무승부일 때 winner 값
 
 	public WinFrame(int winner) {
-		super(winner == Piece.WHITE ? "백팀 승리!" : "흑팀 승리!");
+		super(winner == DRAW ? "무승부" : winner == Piece.WHITE ? "백팀 승리!" : "흑팀 승리!");
 		setContentPane(new WinPanel(winner));
 		pack();
 		setResizable(false);
