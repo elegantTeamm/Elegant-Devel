@@ -16,14 +16,14 @@ public class WallCard extends BaseCard {
 		return TARGET_EMPTY_CELL;
 	}
 
-	// 클릭한 칸이 맨 왼쪽: 오른쪽 두 칸까지 모두 판 안이고, 말/성벽/카드 칸이 없어야 함
+	// 클릭한 칸이 가운데: 양쪽 한 칸까지 모두 판 안이고, 말/성벽/카드 칸이 없어야 함
 	@Override
 	public boolean canTarget(GameManager gm, Player player, int r, int c) {
-		if (c + 2 > 15) {
+		if (c - 1 < 0 || c + 1 > 15) {
 			return false;
 		}
 		Board board = gm.getBoard();
-		for (int i = 0; i < 3; i++) {
+		for (int i = -1; i <= 1; i++) {
 			if (board.getPiece(r, c + i) != null) {
 				return false;
 			}
@@ -39,7 +39,7 @@ public class WallCard extends BaseCard {
 
 	@Override
 	public void useOn(GameManager gm, Player player, int r, int c) {
-		for (int i = 0; i < 3; i++) {
+		for (int i = -1; i <= 1; i++) {
 			gm.getBoard().setWall(r, c + i, 2);
 		}
 	}
