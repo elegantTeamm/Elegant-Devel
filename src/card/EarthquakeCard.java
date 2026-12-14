@@ -34,7 +34,11 @@ public class EarthquakeCard extends BaseCard {
 		for (int col = 0; col < 16; col++) {
 			Piece p = gm.getBoard().getPiece(r, col);
 			if (p != null && p.getTeam() != player.getTeam() && !(p instanceof King)) {
-				gm.getBoard().removePiece(r, col);
+				if (p.hasShield()) {
+					p.setShield(false);   // 천사의 가호: 공격을 한 번 막고 방어막만 사라진다
+				} else {
+					gm.getBoard().removePiece(r, col);
+				}
 			}
 		}
 	}

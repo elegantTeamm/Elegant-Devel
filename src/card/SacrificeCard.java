@@ -58,6 +58,11 @@ public class SacrificeCard extends BaseCard {
 	@Override
 	public void useOn2(GameManager gm, Player player, int r1, int c1, int r2, int c2) {
 		gm.getBoard().removePiece(r1, c1);   // 희생
-		gm.getBoard().removePiece(r2, c2);   // 상대 룩/퀸 제거
+		Piece target = gm.getBoard().getPiece(r2, c2);
+		if (target.hasShield()) {
+			target.setShield(false);         // 천사의 가호: 공격을 한 번 막고 방어막만 사라진다
+		} else {
+			gm.getBoard().removePiece(r2, c2);   // 상대 룩/퀸 제거
+		}
 	}
 }

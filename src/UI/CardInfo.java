@@ -33,8 +33,8 @@ public class CardInfo {
 		DESCRIPTIONS.put("IceCard", "상대 말 1개(퀸·킹 제외)를 다음 턴 동안 움직이지 못하게 한다.");
 		DESCRIPTIONS.put("MarchCard", "자신의 모든 폰이 한 칸 앞으로 전진한다.");
 		DESCRIPTIONS.put("PawnReviveCard", "잡힌 폰 하나를 자기 시작 구역의 빈 칸에 부활시킨다.");
-		DESCRIPTIONS.put("PromotionCard", "자신의 폰 하나를 나이트 또는 비숍으로 즉시 승급한다.");
-		DESCRIPTIONS.put("WallCard", "가로로 이어진 빈 칸 3개에 2턴 동안 성벽을 세운다. 어떤 말도 들어가거나 지나갈 수 없다.");
+		DESCRIPTIONS.put("PromotionCard", "자신의 폰 하나를 나이트로 즉시 승급한다.");
+		DESCRIPTIONS.put("WallCard", "가로로 이어진 빈 칸 3개에 성벽을 세워 상대 턴을 2번 막는다. 어떤 말도 들어가거나 지나갈 수 없다.");
 		DESCRIPTIONS.put("DemoteCard", "상대 말 하나(킹 제외)를 3턴 동안 폰처럼만 움직이게 한다.");
 		DESCRIPTIONS.put("SkipTurnCard", "상대의 다음 턴을 건너뛴다. 이 카드로 얻은 추가 턴에는 체크메이트할 수 없다.");
 		DESCRIPTIONS.put("SacrificeCard", "자신의 말 하나를 희생하고 상대 룩 또는 퀸 하나를 즉시 제거한다.");

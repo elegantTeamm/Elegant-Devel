@@ -15,6 +15,7 @@ public class Board {
 	private Piece[][] map = new Piece[SIZE][SIZE];       // 빈 칸은 null
 	private boolean[][] cardCell = new boolean[SIZE][SIZE]; // 아직 안 밟은 숨은 발판
 	private int[][] wallTurns = new int[SIZE][SIZE];     // 성벽 남은 턴 (0 = 성벽 없음)
+	private int[][] wallEnemy = new int[SIZE][SIZE];     // 성벽이 막는 상대 팀 (이 팀의 턴이 끝날 때만 줄어든다)
 
 	// ===== 범위 =====
 
@@ -96,8 +97,10 @@ public class Board {
 	// ===== 성벽 =====
 
 	// 성벽 카드: 그 칸을 turns 턴 동안 막는다
-	public void setWall(int r, int c, int turns) {
+	// enemyTeam: 성벽을 세운 사람의 상대 팀. 이 팀의 턴을 turns 번 막는다
+	public void setWall(int r, int c, int turns, int enemyTeam) {
 		wallTurns[r][c] = turns;
+		wallEnemy[r][c] = enemyTeam;
 	}
 
 	// 성벽이 있는 칸인지. 말은 들어가거나 지나갈 수 없다 (나이트는 넘어갈 수 있음)
@@ -109,11 +112,11 @@ public class Board {
 		return inBoard(r, c) ? wallTurns[r][c] : 0;
 	}
 
-	// 턴이 끝날 때 GameManager 가 호출: 성벽 남은 턴을 1씩 줄인다
-	public void decreaseWallTurns() {
+	// 턴이 끝날 때 GameManager 가 호출: 방금 턴을 끝낸 팀을 막던 성벽만 남은 턴을 1 줄인다
+	public void decreaseWallTurns(int endedTeam) {
 		for (int r = 0; r < SIZE; r++)
 			for (int c = 0; c < SIZE; c++)
-				if (wallTurns[r][c] > 0) wallTurns[r][c]--;
+				if (wallTurns[r][c] > 0 && wallEnemy[r][c] == endedTeam) wallTurns[r][c]--;
 	}
 
 	// ===== 초기화 =====
@@ -123,5 +126,6 @@ public class Board {
 		map = new Piece[SIZE][SIZE];
 		cardCell = new boolean[SIZE][SIZE];
 		wallTurns = new int[SIZE][SIZE];
+		wallEnemy = new int[SIZE][SIZE];
 	}
 }

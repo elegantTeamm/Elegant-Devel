@@ -76,7 +76,7 @@ public class GameManager {
 		for (Piece p : board.getPieces(turn)) {
 			p.decreaseTurns();
 		}
-		board.decreaseWallTurns();
+		board.decreaseWallTurns(turn);
 
 		turn = otherTeam(turn);
 		kingOnly = false;
