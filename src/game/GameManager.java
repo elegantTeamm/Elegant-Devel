@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Random;
 
 import card.*;
+import chessPiece.King;
+import chessPiece.Pawn;
 import chessPiece.Piece;
 
 // 게임 진행 (턴, 카드 뽑기, 체크/체크메이트 판정)
@@ -18,6 +20,7 @@ public class GameManager {
 	private boolean[] castaway = new boolean[2];          // 무인도 표류: 건너뜀, 단 체크면 킹만 움직임
 	private boolean kingOnly = false;                     // 이번 턴은 킹만 움직일 수 있음
 	private boolean noCheckmate = false;                  // 이번 턴(추가 턴)은 체크메이트 불가
+	private int mateBlockedTeam = -1;                     // 추가 턴에 둔 수로는 이 팀을 체크메이트할 수 없음
 	private Random random = new Random();                 // 카드 뽑기용
 
 	// ===== 꺼내 쓰기 =====
@@ -63,6 +66,13 @@ public class GameManager {
 
 	// 턴 넘기기: 효과 턴 줄이기 -> 차례 바꾸기 -> 건너뛸 차례면 처리
 	public void nextTurn() {
+		// 방금 끝난 턴이 추가 턴이었으면, 그 수로 상대를 체크메이트할 수 없다
+		if (noCheckmate) {
+			mateBlockedTeam = otherTeam(turn);
+		} else {
+			mateBlockedTeam = -1;
+		}
+
 		for (Piece p : board.getPieces(turn)) {
 			p.decreaseTurns();
 		}
@@ -94,13 +104,95 @@ public class GameManager {
 		if (king == null) {
 			return false;
 		}
+		if (king.hasShield()) {
+			return false;   // 방어막이 있으면 공격받아도 잡히지 않음
+		}
 		for (Piece p : board.getPieces(otherTeam(team))) {
-			boolean[][] moves = p.getMoves(board);
+			if (p.isIce()) {
+				continue;   // 얼음 걸린 말은 다음 턴에 못 움직이므로 위협이 아님
+			}
+			boolean[][] moves = getCandidates(p);
 			if (moves[king.getRow()][king.getCol()]) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	// 말이 갈 수 있는 칸 (범인은 너야면 폰처럼). 체크는 아직 따지지 않음
+	private boolean[][] getCandidates(Piece p) {
+		if (p.isPawnOnly()) {
+			Pawn fake = new Pawn(p.getTeam(), p.getRow(), p.getCol(), null);
+			fake.setReverse(p.isReverse());
+			fake.setNoForward(p.isNoForward());
+			return fake.getMoves(board);
+		}
+		return p.getMoves(board);
+	}
+
+	// 실제로 둘 수 있는 칸: 둔 뒤에 자기 킹이 체크가 되는 칸은 뺀다
+	public boolean[][] getLegalMoves(Piece p) {
+		boolean[][] legal = new boolean[Board.SIZE][Board.SIZE];
+		int team = p.getTeam();
+
+		// 얼음, 무인도(킹만 이동)면 움직일 수 없음
+		if (p.isIce()) {
+			return legal;
+		}
+		if (kingOnly && team == turn && !(p instanceof King)) {
+			return legal;
+		}
+
+		boolean[][] moves = getCandidates(p);
+		int fromR = p.getRow();
+		int fromC = p.getCol();
+		for (int r = 0; r < Board.SIZE; r++) {
+			for (int c = 0; c < Board.SIZE; c++) {
+				if (!moves[r][c]) {
+					continue;
+				}
+				Piece target = board.getPiece(r, c);
+				if (target != null && target.isEnemy(p) && target.hasShield()) {
+					// 방어막에 막히면 판은 그대로 (방어막만 사라짐)
+					legal[r][c] = !isCheck(team);
+					continue;
+				}
+				// 실제로 둬 보고 체크인지 확인한 뒤 되돌린다
+				Piece captured = board.move(p, r, c);
+				legal[r][c] = !isCheck(team);
+				board.setPiece(p, fromR, fromC);
+				board.setPiece(captured, r, c);
+			}
+		}
+		return legal;
+	}
+
+	// 그 팀에 둘 수 있는 수가 하나라도 있는지
+	public boolean hasLegalMove(int team) {
+		for (Piece p : board.getPieces(team)) {
+			boolean[][] legal = getLegalMoves(p);
+			for (int r = 0; r < Board.SIZE; r++) {
+				for (int c = 0; c < Board.SIZE; c++) {
+					if (legal[r][c]) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	// 체크메이트: 체크인데 둘 수가 없음 (추가 턴에 둔 수로는 불가)
+	public boolean isCheckmate(int team) {
+		if (team == mateBlockedTeam) {
+			return false;
+		}
+		return isCheck(team) && !hasLegalMove(team);
+	}
+
+	// 스테일메이트: 체크가 아닌데 둘 수가 없음
+	public boolean isStalemate(int team) {
+		return !isCheck(team) && !hasLegalMove(team);
 	}
 
 	// ===== 카드 뽑기 =====
@@ -150,5 +242,6 @@ public class GameManager {
 		castaway = new boolean[2];
 		kingOnly = false;
 		noCheckmate = false;
+		mateBlockedTeam = -1;
 	}
 }

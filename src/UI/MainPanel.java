@@ -75,6 +75,8 @@ public class MainPanel extends JPanel {
 	CardPopup popup = null;                        //떠 있는 카드 팝업 (없으면 null)
 	boolean gameOver = false;
 	WinFrame winFrame = null;                      //게임이 끝나면 뜨는 승리 창
+	CheckmateBanner banner = null;                 //체크메이트 배너 (없으면 null)
+	int passCount = 0;                             //둘 수가 없어 연속으로 넘긴 턴 수
 	Map<Integer, ImageIcon> effectIconCache = new HashMap<>();
 
 
@@ -282,6 +284,11 @@ public class MainPanel extends JPanel {
 			winFrame.dispose();
 			winFrame = null;
 		}
+		if (banner != null) {
+			remove(banner);
+			banner = null;
+		}
+		passCount = 0;
 		gameOver = false;
 		selected = null;
 		movable = new boolean[16][16];
@@ -461,13 +468,7 @@ public class MainPanel extends JPanel {
 				showMessage("얼음 상태라 움직일 수 없습니다.");
 			} else {
 				selected = p;
-				movable = p.getMoves(gm.getBoard());
-				if (p.isPawnOnly()) {   //범인은 너야: 폰처럼만 이동
-					Pawn fake = new Pawn(p.getTeam(), p.getRow(), p.getCol(), null);
-					fake.setReverse(p.isReverse());
-					fake.setNoForward(p.isNoForward());
-					movable = fake.getMoves(gm.getBoard());
-				}
+				movable = gm.getLegalMoves(p);   //자기 킹이 체크가 되는 칸은 빠짐
 				SoundManager.play(Sound.SELECT);
 			}
 		} else if (p != null && selected == null) {
@@ -536,19 +537,13 @@ public class MainPanel extends JPanel {
 		selected = null;
 		movable = new boolean[16][16];
 
-		// 임시 승리 조건: 킹을 잡으면 승리 (체크메이트 판정은 GameManager 완성 후)
+		// 예외 대비: 킹이 잡히면 배너 없이 바로 승리 (정상이면 체크메이트로 먼저 끝난다)
 		if (captured instanceof King) {
 			refreshAll();
 			gameOver = true;
 			SoundManager.play(Sound.CHECKMATE);
-			final int winner = gm.getTurn();
-			Timer t = new Timer(800, new ActionListener() {
-				public void actionPerformed(ActionEvent e) {
-					showWin(winner);
-				}
-			});
-			t.setRepeats(false);
-			t.start();
+			showWin(gm.getTurn());
+			if (win != null) win.gameEnd();
 			return;
 		}
 
@@ -563,7 +558,6 @@ public class MainPanel extends JPanel {
 
 
 	// 이긴 팀 색의 승리 창(새 JFrame)을 게임 화면 가운데에 띄운다
-	// 스페이스바는 켜지 않는다. 게임 종료 처리를 만들 때 win.gameEnd() 를 호출해서 켠다
 	void showWin(int winner) {
 		winFrame = new WinFrame(winner);
 		winFrame.open(this);
@@ -721,6 +715,54 @@ public class MainPanel extends JPanel {
 		if (gm.getTurn() == before) {   //차례가 다시 돌아왔으면 상대 턴을 건너뛴 것
 			showMessage("상대의 턴이 건너뛰어졌습니다!");
 		}
+
+		// 새 턴의 팀 검사: 체크메이트 -> 둘 수 없음 -> 체크
+		int team = gm.getTurn();
+		int enemy = (team == Piece.WHITE) ? Piece.BLACK : Piece.WHITE;
+		if (gm.isCheckmate(team)) {
+			endGame(enemy);
+			return;
+		}
+		if (!gm.hasLegalMove(team)) {
+			// 스테일메이트 (또는 추가 턴이라 체크메이트가 안 되는 경우): 턴을 넘긴다
+			if (passCount < 2) {   //양쪽 다 못 두면 무한히 넘기지 않게
+				passCount++;
+				nextTurn();
+				if (!gameOver) {
+					showMessage("둘 수 있는 수가 없어 턴이 넘어갑니다.");
+				}
+			}
+			return;
+		}
+		passCount = 0;
+		if (gm.isCheck(team)) {
+			SoundManager.play(Sound.CHECK);
+			showMessage("체크!");
+		}
+	}
+
+	// 체크메이트: 배너를 2초 보여준 뒤 승리 창을 띄우고 스페이스바를 켠다
+	void endGame(final int winner) {
+		gameOver = true;   //배너가 떠 있는 동안 클릭 무시
+		selected = null;
+		movable = new boolean[16][16];
+		refreshAll();
+		SoundManager.play(Sound.CHECKMATE);
+
+		banner = new CheckmateBanner();
+		banner.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
+		add(banner, 0);   //맨 위에
+		revalidate();
+		repaint();
+
+		Timer t = new Timer(3500, new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				showWin(winner);
+				if (win != null) win.gameEnd();
+			}
+		});
+		t.setRepeats(false);
+		t.start();
 	}
 
 
@@ -763,7 +805,8 @@ public class MainPanel extends JPanel {
 	//말 위에 덮는 상태 효과. 여러 개면 한 장에 겹쳐 그린다
 	ImageIcon effectIcon(Piece p) {
 		int flags = (p.isIce() ? 1 : 0) | (p.hasShield() ? 2 : 0) | (p.isPuppet() ? 4 : 0)
-				| (p.isPawnOnly() ? 8 : 0) | (p.isNoForward() ? 16 : 0);
+				| (p.isPawnOnly() ? 8 : 0) | (p.isNoForward() ? 16 : 0)
+				| (p instanceof King && gm.isCheck(p.getTeam()) ? 32 : 0);   //체크당한 킹
 		if (flags == 0) return null;
 		ImageIcon icon = effectIconCache.get(flags);
 		if (icon == null) {   //처음 나온 조합이면 만들어서 저장
@@ -777,6 +820,7 @@ public class MainPanel extends JPanel {
 			//작은 뱃지는 오른쪽 아래 / 왼쪽 아래
 			if ((flags & 8) != 0) g.drawImage(Images.get("images/detective.png"), CELL_SIZE - badge, CELL_SIZE - badge, badge, badge, null);
 			if ((flags & 16) != 0) g.drawImage(Images.get("images/strike.png"), 0, CELL_SIZE - badge, badge, badge, null);
+			if ((flags & 32) != 0) g.drawImage(Images.get("images/tile_check.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
 			g.dispose();
 			icon = new ImageIcon(img);
 			effectIconCache.put(flags, icon);
