@@ -28,6 +28,9 @@ public class SneakStepCard extends BaseCard {
 		if (p == null || p.getTeam() != player.getTeam()) {
 			return false;
 		}
+		if (p.isIce()) {   // 얼음이면 카드로도 이동 불가
+			return false;
+		}
 		for (int dr = -1; dr <= 1; dr++) {
 			for (int dc = -1; dc <= 1; dc++) {
 				if (canTarget2(gm, player, r, c, r + dr, c + dc)) {

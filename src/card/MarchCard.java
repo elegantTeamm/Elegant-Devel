@@ -29,6 +29,9 @@ public class MarchCard extends BaseCard {
 			if (p.isNoForward()) {            // 총파업이면 전진 불가
 				continue;
 			}
+			if (p.isIce()) {                  // 얼음이면 이동 불가
+				continue;
+			}
 
 			int r = p.getRow() + forwardDir(p);
 			int c = p.getCol();
