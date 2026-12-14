@@ -375,6 +375,7 @@ public class MainPanel extends JPanel {
 					refreshBoard();
 				} else if (targetable[r][c]) {
 					card.useOn2(gm, pickingPlayer, firstR, firstC, r, c);
+					promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 					pickingPlayer = null;
 					cancelTargeting();
 					refreshAll();
@@ -389,6 +390,7 @@ public class MainPanel extends JPanel {
 			//대상 하나 카드
 			if (targetable[r][c]) {
 				card.useOn(gm, pickingPlayer, r, c);
+				promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 				pickingPlayer = null;
 				cancelTargeting();
 				refreshAll();
@@ -426,6 +428,7 @@ public class MainPanel extends JPanel {
 					showMessage("두 번째 대상을 선택하세요. (카드를 다시 누르면 취소)");
 				} else {
 					card.useOn2(gm, player, firstR, firstC, r, c);
+					promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 					player.removeCard(card);
 					cancelTargeting();
 					refreshAll();
@@ -438,6 +441,7 @@ public class MainPanel extends JPanel {
 				Player player = gm.getCurrentPlayer();
 				Card card = targetingCard;
 				card.useOn(gm, player, r, c);
+				promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 				player.removeCard(card);
 				cancelTargeting();
 				refreshAll();
@@ -538,10 +542,9 @@ public class MainPanel extends JPanel {
 		selected = null;
 		movable = new boolean[16][16];
 
-		// 폰 승급: 상대 쪽 끝줄(백 0행, 흑 15행)에 닿으면 효과 없는 새 룩으로 바꾼다
-		int lastRow = (p.getTeam() == Piece.WHITE) ? 0 : 15;
-		if (p instanceof Pawn && r == lastRow && !(captured instanceof King)) {
-			gm.getBoard().setPiece(createPiece("rook", p.getTeam(), r, c), r, c);
+		// 폰 승급: 상대 쪽 끝줄에 닿은 폰은 룩으로
+		if (!(captured instanceof King)) {
+			promotePawns();
 		}
 
 		// 예외 대비: 킹이 잡히면 배너 없이 바로 승리 (정상이면 체크메이트로 먼저 끝난다)
@@ -563,6 +566,21 @@ public class MainPanel extends JPanel {
 		}
 	}
 
+
+	// 폰 승급: 판 전체에서 상대 쪽 끝줄(백 0행, 흑 15행)에 있는 폰을 효과 없는 새 룩으로 바꾼다
+	// (지금 소속 팀 기준. 마리오네트로 넘어간 폰도 새 팀 기준. 몰락한 여왕으로 만든 폰은 제외)
+	void promotePawns() {
+		for (int c = 0; c < 16; c++) {
+			Piece top = gm.getBoard().getPiece(0, c);
+			if (top instanceof Pawn && top.getTeam() == Piece.WHITE && !((Pawn) top).isNoPromotion()) {
+				gm.getBoard().setPiece(createPiece("rook", Piece.WHITE, 0, c), 0, c);
+			}
+			Piece bottom = gm.getBoard().getPiece(15, c);
+			if (bottom instanceof Pawn && bottom.getTeam() == Piece.BLACK && !((Pawn) bottom).isNoPromotion()) {
+				gm.getBoard().setPiece(createPiece("rook", Piece.BLACK, 15, c), 15, c);
+			}
+		}
+	}
 
 	// 이긴 팀 색의 승리 창(새 JFrame)을 게임 화면 가운데에 띄운다. 창을 X로 닫으면 시작 화면으로 간다
 	void showWin(int winner) {
@@ -631,6 +649,7 @@ public class MainPanel extends JPanel {
 				}
 				if (card.isNow()) {
 					card.use(gm, player);   //즉시 발동
+					promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 					refreshAll();
 					showMessage("「" + card.getName() + "」 발동!");
 				} else {
@@ -694,6 +713,7 @@ public class MainPanel extends JPanel {
 		if (card.getTargetType() == Card.TARGET_NONE) {
 			cancelTargeting();
 			card.use(gm, player);
+			promotePawns();   //카드로 끝줄에 닿은 폰도 승급
 			player.removeCard(card);
 			refreshAll();
 			showMessage("「" + card.getName() + "」 발동!");

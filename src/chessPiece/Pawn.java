@@ -6,9 +6,14 @@ import game.Board;
 
 // 폰
 public class Pawn extends Piece {
+	private boolean noPromotion = false;   // 몰락한 여왕으로 만든 폰: 끝줄에서도 승급 안 함
+
 	public Pawn(int team, int row, int col, Image image) {
 		super(team, row, col, image);
 	}
+
+	public boolean isNoPromotion() { return noPromotion; }
+	public void setNoPromotion(boolean noPromotion) { this.noPromotion = noPromotion; }
 
 	@Override
 	public boolean[][] getMoves(Board board) {

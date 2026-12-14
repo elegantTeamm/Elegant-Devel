@@ -56,6 +56,8 @@ public class FallenQueenCard extends BaseCard {
 		Image image = Images.piece("pawn", team);
 
 		board.removePiece(r, c);
-		board.setPiece(new Pawn(team, r, c, image), r, c);
+		Pawn pawn = new Pawn(team, r, c, image);
+		pawn.setNoPromotion(true);   // 강등된 폰은 승급하지 않는다
+		board.setPiece(pawn, r, c);
 	}
 }
