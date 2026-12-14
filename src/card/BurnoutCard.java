@@ -20,10 +20,10 @@ public class BurnoutCard extends BaseCard {
 	@Override
 	public void use(GameManager gm, Player player) {
 
-		// 내 말 중에서 퀸, 킹을 뺀 말만 모은다
+		// 내 말 중에서 퀸, 킹과 이미 총파업 중인 말을 뺀 말만 모은다
 		List<Piece> candidates = new ArrayList<>();
 		for (Piece p : gm.getBoard().getPieces(player.getTeam())) {
-			if (!(p instanceof King) && !(p instanceof Queen)) {
+			if (!(p instanceof King) && !(p instanceof Queen) && !p.isNoForward()) {
 				candidates.add(p);
 			}
 		}
