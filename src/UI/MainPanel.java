@@ -73,7 +73,7 @@ public class MainPanel extends JPanel {
 	Random random = new Random();
 	CardPopup popup = null;                        //떠 있는 카드 팝업 (없으면 null)
 	boolean gameOver = false;
-	WinPanel winPanel = null;                      //게임이 끝나면 위에 덮는 승리 표시
+	WinFrame winFrame = null;                      //게임이 끝나면 뜨는 승리 창
 	Map<Integer, ImageIcon> effectIconCache = new HashMap<>();
 
 
@@ -275,9 +275,9 @@ public class MainPanel extends JPanel {
 	void newGame() {
 		gm.reset();   //판, 턴, 카드, 잡은 말 초기화
 		closePopupNow();
-		if (winPanel != null) {
-			remove(winPanel);
-			winPanel = null;
+		if (winFrame != null) {
+			winFrame.dispose();
+			winFrame = null;
 		}
 		gameOver = false;
 		selected = null;
@@ -557,14 +557,11 @@ public class MainPanel extends JPanel {
 	}
 
 
-	// 승리 표시를 게임 화면 위에 덮는다
+	// 이긴 팀 색의 승리 창(새 JFrame)을 게임 화면 가운데에 띄운다
 	// 스페이스바는 켜지 않는다. 게임 종료 처리를 만들 때 win.gameEnd() 를 호출해서 켠다
 	void showWin(int winner) {
-		winPanel = new WinPanel(winner);
-		winPanel.setBounds(0, 0, getWidth() > 0 ? getWidth() : 1080, getHeight() > 0 ? getHeight() : 692);
-		add(winPanel, 0);
-		revalidate();
-		repaint();
+		winFrame = new WinFrame(winner);
+		winFrame.open(this);
 	}
 
 
