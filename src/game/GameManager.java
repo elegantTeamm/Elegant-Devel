@@ -27,6 +27,7 @@ public class GameManager {
 	public Board getBoard() { return board; }
 	public int getTurn() { return turn; }
 	public boolean isKingOnly() { return kingOnly; }
+	public boolean isNoCheckmate() { return noCheckmate; }   // 지금이 화장실 카드로 얻은 추가 턴인지
 
 	public Player getPlayer(int team) {
 		if (team == Piece.WHITE) {
@@ -83,8 +84,10 @@ public class GameManager {
 
 		if (skipNext[turn]) {
 			skipNext[turn] = false;
-			turn = otherTeam(turn);          // 무조건 건너뜀
-			noCheckmate = true;              // 카드로 얻은 추가 턴: 체크메이트 불가
+			if (!isCheckmate(turn)) {        // 추가 턴이 되기 전에 이미 체크메이트면 건너뛰지 않고 그대로 끝난다
+				turn = otherTeam(turn);      // 무조건 건너뜀
+				noCheckmate = true;          // 카드로 얻은 추가 턴: 체크메이트 불가
+			}
 		} else if (castaway[turn]) {
 			castaway[turn] = false;
 			if (isCheck(turn)) {
@@ -130,6 +133,7 @@ public class GameManager {
 	}
 
 	// 실제로 둘 수 있는 칸: 둔 뒤에 자기 킹이 체크가 되는 칸은 뺀다
+	// 상대 킹은 직접 잡을 수 없고, 추가 턴에는 체크메이트가 되는 칸도 뺀다
 	public boolean[][] getLegalMoves(Piece p) {
 		boolean[][] legal = new boolean[Board.SIZE][Board.SIZE];
 		int team = p.getTeam();
@@ -151,19 +155,31 @@ public class GameManager {
 					continue;
 				}
 				Piece target = board.getPiece(r, c);
+				if (target instanceof King) {
+					continue;   // 킹은 잡는 말이 아니다. 게임은 체크메이트로만 끝난다
+				}
 				if (target != null && target.isEnemy(p) && target.hasShield()) {
 					// 방어막에 막히면 판은 그대로 (방어막만 사라짐)
-					legal[r][c] = !isCheck(team);
+					legal[r][c] = !isCheck(team) && !isBlockedMate(team);
 					continue;
 				}
 				// 실제로 둬 보고 체크인지 확인한 뒤 되돌린다
 				Piece captured = board.move(p, r, c);
-				legal[r][c] = !isCheck(team);
+				legal[r][c] = !isCheck(team) && !isBlockedMate(team);
 				board.setPiece(p, fromR, fromC);
 				board.setPiece(captured, r, c);
 			}
 		}
 		return legal;
+	}
+
+	// 추가 턴인 팀이 지금 판 그대로 턴을 끝내면 상대가 체크메이트가 되는지 (추가 턴에는 금지)
+	private boolean isBlockedMate(int team) {
+		if (!noCheckmate || team != turn) {
+			return false;
+		}
+		int enemy = otherTeam(team);
+		return isCheck(enemy) && !hasLegalMove(enemy);
 	}
 
 	// 그 팀에 둘 수 있는 수가 하나라도 있는지
@@ -194,6 +210,9 @@ public class GameManager {
 		if (board.getPieces(Piece.WHITE).size() == 1 && board.getPieces(Piece.BLACK).size() == 1
 				&& board.findKing(Piece.WHITE) != null && board.findKing(Piece.BLACK) != null) {
 			return true;
+		}
+		if (noCheckmate) {
+			return false;   // 추가 턴에 둘 수가 없는 것은 무승부가 아니라 그냥 턴을 넘긴다
 		}
 		return !isCheck(team) && !hasLegalMove(team);
 	}

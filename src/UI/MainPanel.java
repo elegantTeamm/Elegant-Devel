@@ -734,7 +734,11 @@ public class MainPanel extends JPanel {
 		popup = null;
 		refreshAll();
 		if (gm.getTurn() == before) {   //차례가 다시 돌아왔으면 상대 턴을 건너뛴 것
-			showMessage("상대의 턴이 건너뛰어졌습니다!");
+			if (gm.isNoCheckmate()) {   //화장실 카드로 얻은 추가 턴
+				showMessage("상대의 턴을 건너뛰었습니다! 추가 턴에는 체크메이트할 수 없습니다.");
+			} else {
+				showMessage("상대의 턴이 건너뛰어졌습니다!");
+			}
 		}
 
 		// 새 턴의 팀 검사: 체크메이트 -> 무승부 -> 둘 수 없음 -> 체크
