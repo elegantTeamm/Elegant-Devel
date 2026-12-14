@@ -1,7 +1,11 @@
 package UI;
 
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -108,6 +112,73 @@ public class Images {
 			scaledByImage.put(img, sizes);
 		}
 		return sizes;
+	}
+
+	// 획득한 말 보관함 전용 그림. 파일 이름: images/{보관함 팀}_slot_{잡힌 말 팀}_{말 이름}.png
+	// 예) 흑이 백 폰을 잡음 -> images/black_slot_white_pawn.png
+	// 배경까지 있는 그림이라 칸(w x h)을 꽉 채우고 모서리를 둥글게 자른다. 전용 그림이 없으면 null
+	private static final double SLOT_PIECE_RATIO = 0.70;   // 칸 안에서 말이 차지하는 높이 비율 (작을수록 말이 작아짐)
+
+	public static ImageIcon capturedSlotIcon(int ownerTeam, Piece captured, int w, int h) {
+		String path = "images/" + teamName(ownerTeam) + "_slot_" + teamName(captured.getTeam()) + "_"
+				+ captured.getClass().getSimpleName().toLowerCase() + ".png";
+		String key = path + "#slot" + w + "x" + h;
+		ImageIcon cached = scaledByPath.get(key);
+		if (cached != null) return cached;
+		if (!new File(path).exists()) return null;
+
+		// 말이 그려진 영역을 찾아, 그 중심이 칸 중앙에 오고 말 높이가 칸의 SLOT_PIECE_RATIO 가 되게 자른다
+		BufferedImage src = toBuffered(get(path));
+		int srcW = src.getWidth(), srcH = src.getHeight();
+		java.awt.Rectangle piece = findPiece(src);
+		int centerX = piece.x + piece.width / 2, centerY = piece.y + piece.height / 2;
+		int cropH = (int) (piece.height / SLOT_PIECE_RATIO);
+		cropH = Math.min(cropH, 2 * Math.min(centerY, srcH - centerY));            // 그림 밖으로 안 나가게
+		cropH = Math.min(cropH, 2 * Math.min(centerX, srcW - centerX) * h / w);
+		int cropW = cropH * w / h;
+		int x = centerX - cropW / 2, y = centerY - cropH / 2;
+		BufferedImage crop = new BufferedImage(cropW, cropH, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = crop.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		double corner = cropW * 0.35;
+		g.setPaint(new java.awt.TexturePaint(src, new java.awt.Rectangle(-x, -y, srcW, srcH)));
+		g.fill(new RoundRectangle2D.Double(0, 0, cropW, cropH, corner, corner));
+		g.dispose();
+
+		ImageIcon icon = new ImageIcon(crop.getScaledInstance(w, h, Image.SCALE_SMOOTH));
+		scaledByPath.put(key, icon);
+		return icon;
+	}
+
+	// 배경과 색이 다른 부분(말)의 범위. 배경은 세로 그라데이션이라 같은 줄 맨 왼쪽 색과 비교한다
+	private static java.awt.Rectangle findPiece(BufferedImage img) {
+		int w = img.getWidth(), h = img.getHeight();
+		int minX = w, minY = h, maxX = -1, maxY = -1;
+		for (int y = 0; y < h; y++) {
+			int bg = img.getRGB(0, y);
+			for (int x = 0; x < w; x++) {
+				int c = img.getRGB(x, y);
+				int diff = Math.abs(((c >> 16) & 255) - ((bg >> 16) & 255))
+						+ Math.abs(((c >> 8) & 255) - ((bg >> 8) & 255)) + Math.abs((c & 255) - (bg & 255));
+				if (diff < 120) continue;
+				minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+				minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+			}
+		}
+		if (maxX < 0) return new java.awt.Rectangle(0, 0, w, h);
+		return new java.awt.Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+	}
+
+	private static BufferedImage toBuffered(Image img) {
+		BufferedImage b = new BufferedImage(img.getWidth(null), img.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = b.createGraphics();
+		g.drawImage(img, 0, 0, null);
+		g.dispose();
+		return b;
+	}
+
+	private static String teamName(int team) {
+		return team == Piece.WHITE ? "white" : "black";
 	}
 
 	// 말 사진. name 은 "king", "queen", "rook", "bishop", "knight", "pawn"

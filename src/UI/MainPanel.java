@@ -2,6 +2,7 @@ package UI;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -179,7 +180,9 @@ public class MainPanel extends JPanel {
 		for (int j = 0; j < pieceStorage.length; j++) {
 			pieceStorage[j] = new JLabel();
 			int[] r = pieceRect[j];
-			pieceStorage[j].setBounds((int)(r[0]*scale), (int)(r[1]*scale), (int)(r[2]*scale), (int)(r[3]*scale));
+			//버림 대신 반올림: 사진의 칸과 1px 어긋나지 않게
+			pieceStorage[j].setBounds((int)Math.round(r[0]*scale), (int)Math.round(r[1]*scale),
+					(int)Math.round(r[2]*scale), (int)Math.round(r[3]*scale));
 			playerPanel.add(pieceStorage[j]);
 		}
 
@@ -522,7 +525,9 @@ public class MainPanel extends JPanel {
 
 		Piece captured = gm.getBoard().move(p, r, c);
 		if (captured != null) {
-			gm.getPlayer(gm.getTurn()).addCaptured(captured);
+			if (!(captured instanceof King)) {   //킹을 잡으면 바로 게임이 끝나므로 보관함에 넣지 않는다
+				gm.getPlayer(gm.getTurn()).addCaptured(captured);
+			}
 			SoundManager.play(Sound.CAPTURE);
 		} else {
 			SoundManager.play(Sound.MOVE);
@@ -723,8 +728,8 @@ public class MainPanel extends JPanel {
 
 	void refreshAll() {
 		refreshBoard();
-		refreshStorage(whiteStorage, gm.getPlayer(Piece.WHITE).getCaptured());
-		refreshStorage(blackStorage, gm.getPlayer(Piece.BLACK).getCaptured());
+		refreshStorage(whiteStorage, Piece.WHITE, gm.getPlayer(Piece.WHITE).getCaptured());
+		refreshStorage(blackStorage, Piece.BLACK, gm.getPlayer(Piece.BLACK).getCaptured());
 		refreshHand(whiteCards, gm.getPlayer(Piece.WHITE).getHand());
 		refreshHand(blackCards, gm.getPlayer(Piece.BLACK).getHand());
 		repaint();
@@ -799,16 +804,32 @@ public class MainPanel extends JPanel {
 		}
 	}
 
-	//말 보관함: 잡은 말을 최근 것부터 최대 5개 표시
-	void refreshStorage(JLabel[] slots, List<Piece> captured) {
-		int start = Math.max(0, captured.size() - slots.length);
+	//말 보관함: 같은 종류는 한 칸에 모으고 오른쪽 아래에 개수(x1, x2 ...)를 표시한다. 먼저 잡은 종류부터
+	//보관함 전용 그림(예: black_slot_white_pawn.png)이 있으면 그걸로, 없으면 판 위 말 그림으로
+	void refreshStorage(JLabel[] slots, int ownerTeam, List<Piece> captured) {
+		List<Piece> kinds = new ArrayList<>();      //종류별 대표 말
+		List<Integer> counts = new ArrayList<>();   //종류별 개수
+		for (Piece p : captured) {
+			int found = -1;
+			for (int k = 0; k < kinds.size(); k++) {
+				Piece kind = kinds.get(k);
+				if (kind.getClass() == p.getClass() && kind.getTeam() == p.getTeam()) found = k;
+			}
+			if (found < 0) {
+				kinds.add(p);
+				counts.add(1);
+			} else {
+				counts.set(found, counts.get(found) + 1);
+			}
+		}
+
 		for (int i = 0; i < slots.length; i++) {
-			int idx = start + i;
-			if (idx < captured.size()) {
+			if (i < kinds.size()) {
+				Piece p = kinds.get(i);
 				Rectangle b = slots[i].getBounds();
-				int size = Math.min(b.width, b.height);
-				slots[i].setHorizontalAlignment(SwingConstants.CENTER);
-				slots[i].setIcon(Images.icon(captured.get(idx).getImage(), size));
+				ImageIcon slotIcon = Images.capturedSlotIcon(ownerTeam, p, b.width - 4, b.height - 4);   //칸 테두리는 보이게
+				if (slotIcon == null) slotIcon = Images.icon(p.getImage(), Math.min(b.width, b.height));
+				slots[i].setIcon(new CountIcon(slotIcon, counts.get(i), b.width, b.height));
 			} else {
 				slots[i].setIcon(null);
 			}
