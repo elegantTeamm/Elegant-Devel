@@ -325,11 +325,11 @@ public class MainPanel extends JPanel {
 		}
 	}
 
-	//숨은 발판: 시작 구역과 떨어진 3~12행의 빈 칸 중 랜덤
+	//숨은 발판: 4~11행의 빈 칸 중 랜덤. 양쪽 폰의 3칸 앞부터라 첫 수(폰 2칸)로는 밟을 수 없다
 	void placeCardCells(Random rand) {
 		int placed = 0;
 		while (placed < CARD_CELL_COUNT) {
-			int r = 3 + rand.nextInt(10);
+			int r = 4 + rand.nextInt(8);
 			int c = rand.nextInt(16);
 			if (gm.getBoard().isEmpty(r, c) && !gm.getBoard().isCardCell(r, c)) {
 				gm.getBoard().setCardCell(r, c, true);
@@ -871,8 +871,7 @@ public class MainPanel extends JPanel {
 				slots[i].setHorizontalAlignment(SwingConstants.CENTER);
 				String front = CardInfo.frontImage(c);   //앞면 그림이 있으면 앞면, 없으면 등급 뒷면
 				slots[i].setIcon(Images.icon(front != null ? front : CardInfo.backImage(c.getGrade()), w, h));
-				slots[i].setToolTipText("<html><b>" + c.getName() + "</b> (" + CardInfo.gradeName(c.getGrade()) + ")<br>"
-						+ CardInfo.description(c) + "</html>");
+				slots[i].setToolTipText(c.getName() + " (" + CardInfo.gradeName(c.getGrade()) + "): " + CardInfo.description(c));
 			} else {
 				slots[i].setIcon(null);
 				slots[i].setToolTipText(null);
