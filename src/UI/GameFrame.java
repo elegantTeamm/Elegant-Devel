@@ -8,6 +8,7 @@ import game.SoundManager;
 public class GameFrame extends JFrame {
 	StartPanel spanel;
 	MainPanel gpanel;
+	ExplainPanel epanel;   // 게임 방법 화면
 
 	// 스페이스바로 화면을 바꿀 수 있는지
 	// 시작 화면에서 스페이스바 -> 게임 화면으로 가면서 false (게임 중에는 스페이스바 무시)
@@ -24,6 +25,7 @@ public class GameFrame extends JFrame {
 
 		spanel = new StartPanel(this);
 		gpanel = new MainPanel(this);
+		epanel = new ExplainPanel(this);
 		setContentPane(spanel);
 		setVisible(true);
 		spanel.requestFocus();
@@ -39,6 +41,8 @@ public class GameFrame extends JFrame {
 			setContentPane(gpanel);
 			gpanel.requestFocus();
 			SoundManager.playBgm(Bgm.GAME);
+		} else if (panelName.equals("explain")) {
+			setContentPane(epanel);   // 배경음악은 시작 화면 곡 그대로
 		}
 		revalidate();
 		repaint();

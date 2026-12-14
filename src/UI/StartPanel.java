@@ -26,6 +26,18 @@ public class StartPanel extends JPanel {
 		logo.setBounds(logoW / 2, -30, logoW, logoH);
 		add(logo);
 
+		// 게임 방법 버튼: 키 입력(스페이스바)을 가로채지 않게 포커스를 받지 않는다
+		JButton explain = new GameButton("게임 방법");   // 남색+금색 테두리 버튼
+		explain.setFont(Fonts.get(Font.BOLD, 18));
+		explain.setFocusable(false);
+		explain.setBounds(900, 610, 150, 44);
+		explain.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				win.change("explain");
+			}
+		});
+		add(explain);
+
 		setFocusable(true);
 		addKeyListener(new KeyAdapter() {
 			public void keyPressed(KeyEvent e) {
