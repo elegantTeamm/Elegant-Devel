@@ -11,7 +11,7 @@ public class GameFrame extends JFrame {
 
 	// 스페이스바로 화면을 바꿀 수 있는지
 	// 시작 화면에서 스페이스바 -> 게임 화면으로 가면서 false (게임 중에는 스페이스바 무시)
-	// 나중에 게임 종료 처리에서 gameEnd() 를 호출하면 true -> 게임 화면에서 스페이스바 -> 시작 화면
+	// 승리 창을 닫으면 gameEnd() 로 true -> 시작 화면에서 다시 스페이스바로 새 게임
 	private boolean spaceEnabled = true;
 
 	public GameFrame() {
@@ -52,7 +52,7 @@ public class GameFrame extends JFrame {
 		spaceEnabled = enabled;
 	}
 
-	// 게임이 끝났을 때 호출: 게임 화면에서 스페이스바로 시작 화면에 돌아갈 수 있게 한다
+	// 게임이 끝났을 때 호출: 시작 화면에서 스페이스바로 새 게임을 시작할 수 있게 한다
 	public void gameEnd() {
 		setSpaceEnabled(true);
 	}

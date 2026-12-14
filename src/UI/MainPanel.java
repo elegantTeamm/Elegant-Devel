@@ -557,10 +557,24 @@ public class MainPanel extends JPanel {
 	}
 
 
-	// 이긴 팀 색의 승리 창(새 JFrame)을 게임 화면 가운데에 띄운다
+	// 이긴 팀 색의 승리 창(새 JFrame)을 게임 화면 가운데에 띄운다. 창을 X로 닫으면 시작 화면으로 간다
 	void showWin(int winner) {
 		winFrame = new WinFrame(winner);
+		winFrame.addWindowListener(new WindowAdapter() {
+			public void windowClosing(WindowEvent e) {
+				returnToStart();
+			}
+		});
 		winFrame.open(this);
+	}
+
+	// 게임 종료 처리: 판을 새로 만들고, 스페이스바를 다시 켜고, 시작 화면으로
+	void returnToStart() {
+		newGame();
+		if (win != null) {
+			win.gameEnd();
+			win.change("start");
+		}
 	}
 
 
@@ -602,7 +616,7 @@ public class MainPanel extends JPanel {
 					pickingPlayer = chooser;
 					refreshBoard();
 					if (card.isOpponentPick()) {
-						showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+						showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 빼앗을 상대 폰을 하나 고르세요.");
 					} else {
 						showMessage("「" + card.getName() + "」: 대상을 선택하세요.");
 					}
