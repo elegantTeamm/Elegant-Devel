@@ -31,8 +31,9 @@ public class MainPanel extends JPanel {
 	// 높이는 이미지 비율에 맞춰 PlayerPanelsetting에서 계산 (백 380x240, 흑 380x285)
 	static final int PANEL_X = 670;
 	static final int PANEL_W = 380;
-	static final int WHITE_PANEL_Y = 30;
-	static final int BLACK_PANEL_Y = 300;
+	// 판 위의 말 배치와 같게: 흑은 위, 백은 아래
+	static final int BLACK_PANEL_Y = 18;
+	static final int WHITE_PANEL_Y = 313;
 
 	// 플레이어 판 사진 (원본 크기: 백 1579x996, 흑 1448x1086)
 	static final String WHITE_PANEL_IMG = "images/whitePlayerPanel.png";
