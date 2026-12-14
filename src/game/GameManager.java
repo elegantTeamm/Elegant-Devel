@@ -27,7 +27,6 @@ public class GameManager {
 	public Board getBoard() { return board; }
 	public int getTurn() { return turn; }
 	public boolean isKingOnly() { return kingOnly; }
-	public boolean isNoCheckmate() { return noCheckmate; }
 
 	public Player getPlayer(int team) {
 		if (team == Piece.WHITE) {
@@ -188,11 +187,6 @@ public class GameManager {
 			return false;
 		}
 		return isCheck(team) && !hasLegalMove(team);
-	}
-
-	// 스테일메이트: 체크가 아닌데 둘 수가 없음
-	public boolean isStalemate(int team) {
-		return !isCheck(team) && !hasLegalMove(team);
 	}
 
 	// ===== 카드 뽑기 =====

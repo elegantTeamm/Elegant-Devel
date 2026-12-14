@@ -85,15 +85,6 @@ public class CardView extends JPanel {
 		timer.start();
 	}
 
-	// 테스트, 화면 캡처용: 연출을 건너뛰고 앞면으로
-	void skipAnimation() {
-		if (timer != null) timer.stop();
-		showFront = true;
-		scaleX = 1.0;
-		finished = true;
-		repaint();
-	}
-
 	boolean isFinished() { return finished; }
 
 	// 창이 닫힐 때 연출 타이머 멈추기

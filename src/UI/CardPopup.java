@@ -60,6 +60,4 @@ public class CardPopup extends JFrame {
 			returnFocus.requestFocusInWindow();
 		}
 	}
-
-	CardView getView() { return view; }
 }

@@ -274,7 +274,7 @@ public class MainPanel extends JPanel {
 	}
 
 
-	// ===================== 게임 진행 (임시) =====================
+	// ===================== 게임 진행 =====================
 
 	//새 게임: 판 비우고 말 배치, 카드 칸 배치, 백부터 시작
 	void newGame() {
@@ -755,7 +755,7 @@ public class MainPanel extends JPanel {
 		}
 	}
 
-	// 체크메이트: 배너를 2초 보여준 뒤 승리 창을 띄우고 스페이스바를 켠다
+	// 체크메이트: 배너를 3.5초 보여준 뒤 승리 창을 띄우고 스페이스바를 켠다
 	void endGame(final int winner) {
 		gameOver = true;   //배너가 떠 있는 동안 클릭 무시
 		selected = null;
