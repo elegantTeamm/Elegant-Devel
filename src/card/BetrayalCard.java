@@ -11,7 +11,7 @@ import UI.Images;
 public class BetrayalCard extends BaseCard {
 
 	public BetrayalCard() {
-		super("마리오네트", FATAL, true);
+		super("마리오네트", DESPAIR, true);
 	}
 
 	@Override

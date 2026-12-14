@@ -66,7 +66,7 @@ public class CardInfo {
 		FRONT_IMAGES.put("PawnRunawayCard", "images/card_danger_pawn_runaway.jpg");
 		FRONT_IMAGES.put("CastawayCard", "images/card_danger_castaway.jpg");
 		FRONT_IMAGES.put("BurnoutCard", "images/card_fatal_burnout.jpg");
-		FRONT_IMAGES.put("BetrayalCard", "images/card_fatal_betrayal.jpg");
+		FRONT_IMAGES.put("BetrayalCard", "images/card_despair_betrayal.jpg");
 		FRONT_IMAGES.put("FallenQueenCard", "images/card_despair_fallen_queen.jpg");
 	}
 
