@@ -1,6 +1,8 @@
 package UI;
 
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
@@ -61,22 +63,24 @@ public class CardView extends JPanel {
 	private void startFlip() {
 		showFront = false;
 		SoundManager.play(Sound.CARD_FLIP);
-		long start = System.currentTimeMillis();
-		timer = new Timer(15, e -> {
-			long t = System.currentTimeMillis() - start - BACK_SHOW_MS;
-			if (t < 0) return;
-			double p = Math.min(1.0, (double) t / FLIP_MS);
-			scaleX = Math.abs(Math.cos(p * Math.PI)); // 1 -> 0 -> 1
-			if (p >= 0.5 && !showFront) {
-				showFront = true;
-				SoundManager.play(Sound.ofGrade(card.getGrade()));
+		final long start = System.currentTimeMillis();
+		timer = new Timer(15, new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				long t = System.currentTimeMillis() - start - BACK_SHOW_MS;
+				if (t < 0) return;
+				double p = Math.min(1.0, (double) t / FLIP_MS);
+				scaleX = Math.abs(Math.cos(p * Math.PI)); // 1 -> 0 -> 1
+				if (p >= 0.5 && !showFront) {
+					showFront = true;
+					SoundManager.play(Sound.ofGrade(card.getGrade()));
+				}
+				if (p >= 1.0) {
+					scaleX = 1.0;
+					finished = true;
+					timer.stop();
+				}
+				repaint();
 			}
-			if (p >= 1.0) {
-				scaleX = 1.0;
-				finished = true;
-				timer.stop();
-			}
-			repaint();
 		});
 		timer.start();
 	}

@@ -250,10 +250,12 @@ public class MainPanel extends JPanel {
 		messageLabel.setOpaque(false);
 		add(messageLabel);
 
-		messageTimer = new Timer(2000, e -> {
-			messageLabel.setText("");
-			messageLabel.setOpaque(false);
-			repaint();
+		messageTimer = new Timer(2000, new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				messageLabel.setText("");
+				messageLabel.setOpaque(false);
+				repaint();
+			}
 		});
 		messageTimer.setRepeats(false);
 	}
@@ -534,8 +536,12 @@ public class MainPanel extends JPanel {
 			refreshAll();
 			gameOver = true;
 			SoundManager.play(Sound.CHECKMATE);
-			int winner = gm.getTurn();
-			Timer t = new Timer(800, e -> showWin(winner));
+			final int winner = gm.getTurn();
+			Timer t = new Timer(800, new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					showWin(winner);
+				}
+			});
 			t.setRepeats(false);
 			t.start();
 			return;
@@ -566,8 +572,8 @@ public class MainPanel extends JPanel {
 
 	// 카드 칸 도착: 카드를 뽑아 팝업으로 보여주고, 닫으면 보관함에 넣거나(보관) 발동한 뒤(즉시) 턴을 넘긴다
 	void drawCard() {
-		Card card = gm.pickCard();
-		Player player = gm.getCurrentPlayer();
+		final Card card = gm.pickCard();
+		final Player player = gm.getCurrentPlayer();
 		String who = (gm.getTurn() == Piece.WHITE) ? "백" : "흑";
 
 		String caption;
@@ -579,40 +585,42 @@ public class MainPanel extends JPanel {
 			caption = who + ": 보관함이 가득 차서 버려집니다";
 		}
 
-		showPopup(new CardPopup(card, caption, true, () -> {
-			if (card.isNow() && (card.isOpponentPick() || card.getTargetType() != Card.TARGET_NONE)) {
-				//대상이 필요한 즉시 카드: 대상을 고른 뒤에 턴을 넘김 (마리오네트는 상대가 고름)
-				popup = null;
-				Player chooser;
-				if (card.isOpponentPick()) {
-					chooser = gm.getOpponent(player);
-				} else {
-					chooser = player;
-				}
-				if (!fillTargets(card, chooser)) {
-					cancelTargeting();
-					showMessage("지정할 수 있는 대상이 없습니다.");
-					nextTurn();
+		showPopup(new CardPopup(card, caption, true, new Runnable() {
+			public void run() {
+				if (card.isNow() && (card.isOpponentPick() || card.getTargetType() != Card.TARGET_NONE)) {
+					//대상이 필요한 즉시 카드: 대상을 고른 뒤에 턴을 넘김 (마리오네트는 상대가 고름)
+					popup = null;
+					Player chooser;
+					if (card.isOpponentPick()) {
+						chooser = gm.getOpponent(player);
+					} else {
+						chooser = player;
+					}
+					if (!fillTargets(card, chooser)) {
+						cancelTargeting();
+						showMessage("지정할 수 있는 대상이 없습니다.");
+						nextTurn();
+						return;
+					}
+					targetingCard = card;
+					pickingPlayer = chooser;
+					refreshBoard();
+					if (card.isOpponentPick()) {
+						showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+					} else {
+						showMessage("「" + card.getName() + "」: 대상을 선택하세요.");
+					}
 					return;
 				}
-				targetingCard = card;
-				pickingPlayer = chooser;
-				refreshBoard();
-				if (card.isOpponentPick()) {
-					showMessage((chooser.getTeam() == Piece.WHITE ? "백" : "흑") + ": 마리오네트! 자기 폰을 하나 고르세요.");
+				if (card.isNow()) {
+					card.use(gm, player);   //즉시 발동
+					refreshAll();
+					showMessage("「" + card.getName() + "」 발동!");
 				} else {
-					showMessage("「" + card.getName() + "」: 대상을 선택하세요.");
+					player.addCard(card);   //가득 차 있으면 안 들어감 (버려짐)
 				}
-				return;
+				nextTurn();
 			}
-			if (card.isNow()) {
-				card.use(gm, player);   //즉시 발동
-				refreshAll();
-				showMessage("「" + card.getName() + "」 발동!");
-			} else {
-				player.addCard(card);   //가득 차 있으면 안 들어감 (버려짐)
-			}
-			nextTurn();
 		}));
 	}
 
@@ -755,20 +763,23 @@ public class MainPanel extends JPanel {
 		int flags = (p.isIce() ? 1 : 0) | (p.hasShield() ? 2 : 0) | (p.isPuppet() ? 4 : 0)
 				| (p.isPawnOnly() ? 8 : 0) | (p.isNoForward() ? 16 : 0);
 		if (flags == 0) return null;
-		return effectIconCache.computeIfAbsent(flags, f -> {
+		ImageIcon icon = effectIconCache.get(flags);
+		if (icon == null) {   //처음 나온 조합이면 만들어서 저장
 			BufferedImage img = new BufferedImage(CELL_SIZE, CELL_SIZE, BufferedImage.TYPE_INT_ARGB);
 			Graphics2D g = img.createGraphics();
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			int badge = CELL_SIZE / 2;
-			if ((f & 1) != 0) g.drawImage(Images.get("images/ice.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
-			if ((f & 2) != 0) g.drawImage(Images.get("images/shield.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
-			if ((f & 4) != 0) g.drawImage(Images.get("images/marionette.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			if ((flags & 1) != 0) g.drawImage(Images.get("images/ice.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			if ((flags & 2) != 0) g.drawImage(Images.get("images/shield.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
+			if ((flags & 4) != 0) g.drawImage(Images.get("images/marionette.png"), 0, 0, CELL_SIZE, CELL_SIZE, null);
 			//작은 뱃지는 오른쪽 아래 / 왼쪽 아래
-			if ((f & 8) != 0) g.drawImage(Images.get("images/detective.png"), CELL_SIZE - badge, CELL_SIZE - badge, badge, badge, null);
-			if ((f & 16) != 0) g.drawImage(Images.get("images/strike.png"), 0, CELL_SIZE - badge, badge, badge, null);
+			if ((flags & 8) != 0) g.drawImage(Images.get("images/detective.png"), CELL_SIZE - badge, CELL_SIZE - badge, badge, badge, null);
+			if ((flags & 16) != 0) g.drawImage(Images.get("images/strike.png"), 0, CELL_SIZE - badge, badge, badge, null);
 			g.dispose();
-			return new ImageIcon(img);
-		});
+			icon = new ImageIcon(img);
+			effectIconCache.put(flags, icon);
+		}
+		return icon;
 	}
 
 	//카드 보관함: 등급 색 뒷면 + 마우스를 올리면 카드 이름과 설명
