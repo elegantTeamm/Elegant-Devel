@@ -14,6 +14,7 @@ import card.*;
 import chessPiece.*;
 import game.GameManager;
 import game.Player;
+import game.RecordFile;
 import game.Sound;
 import game.SoundManager;
 
@@ -796,6 +797,9 @@ public class MainPanel extends JPanel {
 		selected = null;
 		movable = new boolean[16][16];
 		refreshAll();
+
+		// 승패 기록을 파일(record.txt)에 저장
+		RecordFile.save(winner == WinFrame.DRAW ? "무승부" : winner == Piece.WHITE ? "백팀 승리" : "흑팀 승리");
 
 		// 무승부: 배너 없이 바로 무승부 창
 		if (winner == WinFrame.DRAW) {
