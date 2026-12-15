@@ -38,11 +38,11 @@ public class StartPanel extends JPanel {
 		});
 		add(explain);
 
-		// 전적 보기 버튼: 게임 방법 버튼 왼쪽
+		// 전적 보기 버튼: 게임 방법 버튼 바로 위
 		JButton record = new GameButton("전적 보기");
 		record.setFont(Fonts.get(Font.BOLD, 18));
 		record.setFocusable(false);
-		record.setBounds(740, 610, 150, 44);
+		record.setBounds(900, 556, 150, 44);
 		record.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				win.change("record");
