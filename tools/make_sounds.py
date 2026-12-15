@@ -334,6 +334,50 @@ def piece_remove():
     return env(osc((900, 180), 0.35), 0.003, 0.12)
 
 
+# ───────────────────────── 4차: 잡힌 말별 소리 ─────────────────────────
+# 공통으로 '탁' 잡는 소리 위에 말마다 성격을 얹는다
+
+def capture_base():
+    return mix(0.25, (0, knock(150, 0.22, noise_amt=0.8, decay=0.045), 1.0),
+               (0, env(lowpass(noise(0.15), 700), 0.001, 0.03), 0.4))
+
+
+def capture_pawn():
+    """폰: 가볍고 짧은 '톡'"""
+    pop = env(osc((1400, 700), 0.08), 0.001, 0.02)
+    return mix(0.25, (0, knock(240, 0.18, noise_amt=0.7, decay=0.03), 1.0), (0.02, pop, 0.35))
+
+
+def capture_knight():
+    """나이트: 말발굽 '따각 따각'"""
+    hoof = lambda f: knock(f, 0.1, noise_amt=0.4, decay=0.018)
+    return mix(0.5, (0, capture_base(), 0.8), (0.12, hoof(620), 0.9), (0.21, hoof(520), 0.8),
+               (0.34, hoof(620), 0.6), (0.43, hoof(520), 0.5))
+
+
+def capture_bishop():
+    """비숍: 잡는 소리 뒤로 맑은 종소리"""
+    return echo(mix(0.8, (0, capture_base(), 0.9), (0.06, bell(note("E6"), 0.7, 0.3), 0.6),
+                    (0.12, bell(note("B6"), 0.6, 0.25), 0.4)), 0.11, 0.25, 2)
+
+
+def capture_rook():
+    """룩: 무거운 돌탑이 무너지는 소리"""
+    boom = env(osc((90, 45), 0.5), 0.002, 0.14)
+    grains = [(0.05 + i * 0.045 + rng.uniform(0, 0.02),
+               env(lowpass(noise(0.12), rng.uniform(500, 1400)), 0.001, 0.025), rng.uniform(0.4, 0.8))
+              for i in range(8)]
+    return mix(0.6, (0, capture_base(), 0.9), (0, boom, 1.0), *grains)
+
+
+def capture_queen():
+    """퀸: 쿵! 하고 유리가 흩어지며 내려가는 소리"""
+    boom = mix(0.7, (0, env(osc((120, 40), 0.7), 0.002, 0.2), 1.0), (0, env(lowpass(noise(0.4), 400), 0.001, 0.08), 1.0))
+    fall = arpeggio(["E7", "B6", "G6", "E6", "B5"], 0.06, 0.4, decay=0.25)
+    return echo(mix(1.0, (0, capture_base(), 1.0), (0, boom, 1.0), (0.08, fall, 0.5),
+                    (0.05, sparkle(0.5, 10, 3000, 7000), 0.35)), 0.13, 0.3, 3)
+
+
 SOUNDS = [
     # 1차
     game_start, click, select, move, capture, invalid, turn_change, check, checkmate, card_cell, card_flip,
@@ -341,6 +385,8 @@ SOUNDS = [
     grade_normal, grade_rare, grade_epic, grade_legendary, grade_danger, grade_fatal, grade_despair,
     # 3차
     card_use, ice, wall, shield, earthquake, march, promotion, piece_remove,
+    # 4차
+    capture_pawn, capture_knight, capture_bishop, capture_rook, capture_queen,
 ]
 
 if __name__ == "__main__":

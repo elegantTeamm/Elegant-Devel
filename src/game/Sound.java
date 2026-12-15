@@ -1,5 +1,12 @@
 package game;
 
+import chessPiece.Bishop;
+import chessPiece.Knight;
+import chessPiece.Pawn;
+import chessPiece.Piece;
+import chessPiece.Queen;
+import chessPiece.Rook;
+
 // 효과음 종류. 파일은 프로젝트 루트의 sounds/ 폴더에 있다. (tools/make_sounds.py 로 생성)
 public enum Sound {
 	// 1차: 기본 진행
@@ -7,7 +14,7 @@ public enum Sound {
 	CLICK("click.wav"),             // 버튼, 보관함 카드 클릭
 	SELECT("select.wav"),           // 말 선택
 	MOVE("move.wav"),               // 말 이동
-	CAPTURE("capture.wav"),         // 상대 말 잡기
+	CAPTURE("capture.wav"),         // 상대 말 잡기 (전용 소리가 없는 말)
 	INVALID("invalid.wav"),         // 불가 동작 (얼음 걸린 말 선택 등)
 	TURN_CHANGE("turn_change.wav"), // 턴 넘김
 	CHECK("check.wav"),             // 체크
@@ -32,7 +39,14 @@ public enum Sound {
 	EARTHQUAKE("earthquake.wav"),     // 땅울림
 	MARCH("march.wav"),               // 각개전투
 	PROMOTION("promotion.wav"),       // 벼락출세
-	PIECE_REMOVE("piece_remove.wav"); // 말이 사라질 때 (폰 가출, 물귀신, 몰락한 여왕 등)
+	PIECE_REMOVE("piece_remove.wav"), // 말이 사라질 때 (폰 가출, 물귀신, 몰락한 여왕 등)
+
+	// 4차: 잡힌 말별 소리
+	CAPTURE_PAWN("capture_pawn.wav"),     // 폰: 가벼운 '톡'
+	CAPTURE_KNIGHT("capture_knight.wav"), // 나이트: 말발굽 '따각 따각'
+	CAPTURE_BISHOP("capture_bishop.wav"), // 비숍: 종소리
+	CAPTURE_ROOK("capture_rook.wav"),     // 룩: 돌탑 무너지는 소리
+	CAPTURE_QUEEN("capture_queen.wav");   // 퀸: 쿵! + 흩어지는 유리 소리
 
 	private final String file;
 
@@ -50,5 +64,15 @@ public enum Sound {
 				GRADE_DANGER, GRADE_FATAL, GRADE_DESPAIR };
 		if (grade < 0 || grade >= grades.length) return CARD_FLIP;
 		return grades[grade];
+	}
+
+	// 잡힌 말에 맞는 소리
+	public static Sound ofCaptured(Piece captured) {
+		if (captured instanceof Pawn) return CAPTURE_PAWN;
+		if (captured instanceof Knight) return CAPTURE_KNIGHT;
+		if (captured instanceof Bishop) return CAPTURE_BISHOP;
+		if (captured instanceof Rook) return CAPTURE_ROOK;
+		if (captured instanceof Queen) return CAPTURE_QUEEN;
+		return CAPTURE;
 	}
 }

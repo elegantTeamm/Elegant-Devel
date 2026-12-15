@@ -534,7 +534,7 @@ public class MainPanel extends JPanel {
 			if (!(captured instanceof King)) {   //킹을 잡으면 바로 게임이 끝나므로 보관함에 넣지 않는다
 				gm.getPlayer(gm.getTurn()).addCaptured(captured);
 			}
-			SoundManager.play(Sound.CAPTURE);
+			SoundManager.play(Sound.ofCaptured(captured));   //잡힌 말마다 다른 소리
 		} else {
 			SoundManager.play(Sound.MOVE);
 		}
