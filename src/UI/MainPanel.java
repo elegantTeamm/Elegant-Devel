@@ -60,7 +60,8 @@ public class MainPanel extends JPanel {
 	JLabel[][] floorLabel = new JLabel[16][16];    //바닥 (선택, 이동 가능, 카드 칸, 성벽)
 
 	JLabel messageLabel;   //체스판 아래 안내 메시지
-	Timer messageTimer;    //메시지 자동으로 숨기기
+	Thread messageThread; //메시지 자동으로 숨기기
+	Thread winThread;     //체크메이트 연출 뒤 결과 창 표시
 
 	// ===== 게임 상태 =====
 	static final int CARD_CELL_COUNT = 8;
@@ -255,23 +256,48 @@ public class MainPanel extends JPanel {
 		messageLabel.setBackground(new Color(0, 0, 0, 150));
 		messageLabel.setOpaque(false);
 		add(messageLabel);
-
-		messageTimer = new Timer(2000, new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				messageLabel.setText("");
-				messageLabel.setOpaque(false);
-				repaint();
-			}
-		});
-		messageTimer.setRepeats(false);
 	}
 
 	//안내 메시지를 2초 동안 보여준다
 	void showMessage(String text) {
+		stopMessageThread();
 		messageLabel.setText(text);
 		messageLabel.setOpaque(true);
-		messageTimer.restart();
+		messageThread = new Thread(new Runnable() {
+			public void run() {
+				final Thread worker = Thread.currentThread();
+				try {
+					Thread.sleep(2000);
+				} catch (InterruptedException e) {
+					worker.interrupt();
+					return;
+				}
+				SwingUtilities.invokeLater(new Runnable() {
+					public void run() {
+						if (messageThread != worker) return; // 새 메시지를 이전 작업이 지우지 않게 한다
+						messageThread = null;
+						messageLabel.setText("");
+						messageLabel.setOpaque(false);
+						repaint();
+					}
+				});
+			}
+		}, "message-hide");
+		messageThread.setDaemon(true);
+		messageThread.start();
 		repaint();
+	}
+
+	void stopMessageThread() {
+		Thread worker = messageThread;
+		messageThread = null;
+		if (worker != null) worker.interrupt();
+	}
+
+	void stopWinThread() {
+		Thread worker = winThread;
+		winThread = null;
+		if (worker != null) worker.interrupt();
 	}
 
 
@@ -279,6 +305,10 @@ public class MainPanel extends JPanel {
 
 	//새 게임: 판 비우고 말 배치, 카드 칸 배치, 백부터 시작
 	void newGame() {
+		stopMessageThread();
+		stopWinThread();
+		messageLabel.setText("");
+		messageLabel.setOpaque(false);
 		gm.reset();   //판, 턴, 카드, 잡은 말 초기화
 		closePopupNow();
 		if (winFrame != null) {
@@ -792,6 +822,7 @@ public class MainPanel extends JPanel {
 
 	// 체크메이트: 배너를 3.5초 보여준 뒤 승리 창을 띄운다. 무승부는 바로 무승부 창. 스페이스바를 켠다
 	void endGame(final int winner) {
+		stopWinThread();
 		gameOver = true;   //배너가 떠 있는 동안 클릭 무시
 		selected = null;
 		movable = new boolean[16][16];
@@ -811,14 +842,27 @@ public class MainPanel extends JPanel {
 		revalidate();
 		repaint();
 
-		Timer t = new Timer(3500, new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				showWin(winner);
-				if (win != null) win.gameEnd();
+		winThread = new Thread(new Runnable() {
+			public void run() {
+				final Thread worker = Thread.currentThread();
+				try {
+					Thread.sleep(3500);
+				} catch (InterruptedException e) {
+					worker.interrupt();
+					return;
+				}
+				SwingUtilities.invokeLater(new Runnable() {
+					public void run() {
+						if (winThread != worker || !gameOver) return; // 새 게임 뒤 이전 결과 창 방지
+						winThread = null;
+						showWin(winner);
+						if (win != null) win.gameEnd();
+					}
+				});
 			}
-		});
-		t.setRepeats(false);
-		t.start();
+		}, "win-delay");
+		winThread.setDaemon(true);
+		winThread.start();
 	}
 
 
