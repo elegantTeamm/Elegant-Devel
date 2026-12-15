@@ -1,3 +1,7 @@
 bin/
 .DS_Store
 .metadata/
+
+# 내부 문서 (GitHub 에 올리지 않음)
+*기획정리.md
+협업규칙.md
