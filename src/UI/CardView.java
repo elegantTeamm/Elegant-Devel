@@ -49,7 +49,6 @@ public class CardView extends JPanel {
 			this.frontImage = renderFront(card, backImage);                    // 그림이 없으면 코드로 그린 앞면
 		}
 
-		setLayout(null);
 		setPreferredSize(new Dimension(VIEW_W, VIEW_H));
 
 		if (flip) {
