@@ -20,9 +20,6 @@ public class Knight extends Piece {
 		if (team == WHITE) {
 			dir = -1;
 		}
-		if (isReverse) {
-			dir = -dir; 
-		}
 		// L자 8방향(행/열)변화
 		int[] dr = { -2, -2, -1, -1, 1, 1, 2, 2 };
 		int[] dc = { -1, 1, -2, 2, -2, 2, -1, 1 };

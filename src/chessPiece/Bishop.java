@@ -13,13 +13,10 @@ public class Bishop extends Piece {
 	public boolean[][] getMoves(Board board) {
 		boolean[][] moves = new boolean[BOARD_SIZE][BOARD_SIZE];
 
-		// 앞 방향: 백 (-1) 흑(1) - 마리오네트는 반대
+		// 앞 방향: 백 (-1) 흑(1)
 		int dir = 1;
 		if (team == WHITE) {
 			dir = -1;
-		}
-		if (isReverse) {
-			dir = -dir;
 		}
 		// 대각선 4방향: 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래
 		int[] dr = { -1, -1, 1, 1 };

@@ -15,13 +15,10 @@ public class Rook extends Piece {
 	public boolean[][] getMoves(Board board) {
 		boolean[][] moves = new boolean[BOARD_SIZE][BOARD_SIZE];
 
-		// 앞 방향: 백은 위(-1), 흑은 아래(+1), 마리오네트면 반대
+		// 앞 방향: 백은 위(-1), 흑은 아래(+1)
 		int dir = 1;
 		if (team == WHITE) {
 			dir = -1;
-		}
-		if (isReverse) {
-			dir = -dir;
 		}
 		// 직선 4방향: 위, 아래, 왼쪽, 오른쪽
 		int[] dr = { -1, 1, 0, 0 };

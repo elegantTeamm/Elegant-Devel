@@ -125,7 +125,6 @@ public class GameManager {
 	private boolean[][] getCandidates(Piece p) {
 		if (p.isPawnOnly()) {
 			Pawn fake = new Pawn(p.getTeam(), p.getRow(), p.getCol(), null);
-			fake.setReverse(p.isReverse());
 			fake.setNoForward(p.isNoForward());
 			return fake.getMoves(board);
 		}

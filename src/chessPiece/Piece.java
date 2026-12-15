@@ -21,7 +21,6 @@ public abstract class Piece {
 	protected int pawnOnlyTurns;    // 범인은 너야 남은 턴 (0이면 해제)
 	protected boolean noForward;    // 총파업 (true = 전진 불가)
 	protected boolean hasShield;    // 천사의 가호 (true = 공격 1회 막음)
-	protected boolean isReverse;    // 마리오네트 (true = 이동 방향 반대)
 	protected boolean isPuppet = false;   // 마리오네트로 넘어온 폰 (아이콘 표시용)
 
 	protected Piece(int team, int row, int col, Image image) {
@@ -72,8 +71,6 @@ public abstract class Piece {
 	public void setShield(boolean hasShield) { this.hasShield = hasShield; }
 
 	// ===== 마리오네트 =====
-	public boolean isReverse() { return isReverse; }
-	public void setReverse(boolean isReverse) { this.isReverse = isReverse; }
 	public boolean isPuppet() { return isPuppet; }
 	public void setPuppet(boolean puppet) { this.isPuppet = puppet; }
 

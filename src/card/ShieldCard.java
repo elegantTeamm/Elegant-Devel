@@ -30,7 +30,7 @@ public class ShieldCard extends BaseCard {
 		if (p instanceof King || p instanceof Queen) {
 			return false;
 		}
-		if (p.hasShield() || p.isIce() || p.isPawnOnly() || p.isReverse()) {
+		if (p.hasShield() || p.isIce() || p.isPawnOnly()) {
 			return false;
 		}
 		return true;

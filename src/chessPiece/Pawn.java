@@ -24,11 +24,7 @@ public class Pawn extends Piece {
 		if (team == WHITE) {
 			dir = -1;
 		}
-		if (isReverse) {          
-			dir = -dir;
-		}
-		
-		// 마리오네트면 반대
+	
 		int r = row + dir;        // 앞 1칸의 행
 		int r2 = row + dir * 2;   // 앞 2칸의 행
 
@@ -52,7 +48,6 @@ public class Pawn extends Piece {
 		if (inBoard(r, col + 1) && isEnemy(board.getPiece(r, col + 1))) {
 			moves[r][col + 1] = true;
 		}
-
 		return moves;
 	}
 }

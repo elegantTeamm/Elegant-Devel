@@ -53,14 +53,11 @@ public class MarchCard extends BaseCard {
 		}
 	}
 
-	// 앞 방향: 백은 위(-1), 흑은 아래(+1), 마리오네트면 반대
+	// 앞 방향: 백은 위(-1), 흑은 아래(+1)
 	private int forwardDir(Piece p) {
 		int dir = 1;
 		if (p.getTeam() == Piece.WHITE) {
 			dir = -1;
-		}
-		if (p.isReverse()) {
-			dir = -dir;
 		}
 		return dir;
 	}
