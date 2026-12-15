@@ -3,7 +3,6 @@ package UI;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.InvocationTargetException;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -64,18 +63,18 @@ public class CardView extends JPanel {
 		flipThread = new Thread(new Runnable() {
 			public void run() {
 				final Thread worker = Thread.currentThread();
-				final long start = System.nanoTime();
+				int totalSteps = FLIP_MS / 15;   // 15ms씩 몇 번에 나눠 뒤집을지
 				try {
-					Thread.sleep(BACK_SHOW_MS);
-					while (!worker.isInterrupted()) {
-						double elapsedMs = (System.nanoTime() - start) / 1_000_000.0;
-						final double progress = Math.min(1.0, (elapsedMs - BACK_SHOW_MS) / FLIP_MS);
-						// 화면 상태는 Swing 이벤트 스레드에서만 바꾼다.
-						// 한 프레임이 반영될 때까지 기다려 갱신 요청이 쌓이지 않게 한다.
-						SwingUtilities.invokeAndWait(new Runnable() {
+					Thread.sleep(BACK_SHOW_MS);   // 뒷면 보여 주기
+					for (int step = 0; step <= totalSteps; step++) {
+						Thread.sleep(15);
+						final double progress = (double) step / totalSteps;   // 진행률 0 -> 1
+						final double sx = Math.abs(Math.cos(progress * Math.PI));   // 가로 비율 1 -> 0 -> 1
+						// 화면 바꾸는 일은 Swing 이벤트 스레드에 맡긴다
+						SwingUtilities.invokeLater(new Runnable() {
 							public void run() {
 								if (flipThread != worker) return; // 닫힌 팝업의 갱신은 무시
-								scaleX = Math.abs(Math.cos(progress * Math.PI)); // 1 -> 0 -> 1
+								scaleX = sx;
 								if (progress >= 0.5 && !showFront) {
 									showFront = true;
 									SoundManager.play(Sound.ofGrade(card.getGrade()));
@@ -88,13 +87,9 @@ public class CardView extends JPanel {
 								repaint();
 							}
 						});
-						if (progress >= 1.0) return;
-						Thread.sleep(15);
 					}
 				} catch (InterruptedException e) {
-					worker.interrupt(); // 팝업을 닫으면 대기와 반복을 종료
-				} catch (InvocationTargetException e) {
-					throw new IllegalStateException("카드 뒤집기 화면 갱신 실패", e.getCause());
+					return;   // 팝업을 닫으면(stop) 바로 끝낸다
 				}
 			}
 		}, "card-flip");
