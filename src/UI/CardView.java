@@ -1,13 +1,12 @@
 package UI;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.InvocationTargetException;
 
 import javax.swing.JPanel;
-import javax.swing.Timer;
+import javax.swing.SwingUtilities;
 
 import card.Card;
 import game.Sound;
@@ -34,7 +33,7 @@ public class CardView extends JPanel {
 	private boolean showFront;
 	private double scaleX = 1.0;      // 뒤집기 연출용 가로 비율
 	private boolean finished = false; // 다 뒤집혀서 닫을 수 있는지
-	private Timer timer;
+	private Thread flipThread;       // 카드 뒤집기 시간을 계산하는 작업 스레드
 
 	// flip = true 이면 뒷면부터 뒤집는 연출, false 이면 앞면을 바로 보여준다 (보관 카드 보기)
 	public CardView(Card card, String caption, boolean flip) {
@@ -62,33 +61,54 @@ public class CardView extends JPanel {
 	private void startFlip() {
 		showFront = false;
 		SoundManager.play(Sound.CARD_FLIP);
-		final long start = System.currentTimeMillis();
-		timer = new Timer(15, new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				long t = System.currentTimeMillis() - start - BACK_SHOW_MS;
-				if (t < 0) return;
-				double p = Math.min(1.0, (double) t / FLIP_MS);
-				scaleX = Math.abs(Math.cos(p * Math.PI)); // 1 -> 0 -> 1
-				if (p >= 0.5 && !showFront) {
-					showFront = true;
-					SoundManager.play(Sound.ofGrade(card.getGrade()));
+		flipThread = new Thread(new Runnable() {
+			public void run() {
+				final Thread worker = Thread.currentThread();
+				final long start = System.nanoTime();
+				try {
+					Thread.sleep(BACK_SHOW_MS);
+					while (!worker.isInterrupted()) {
+						double elapsedMs = (System.nanoTime() - start) / 1_000_000.0;
+						final double progress = Math.min(1.0, (elapsedMs - BACK_SHOW_MS) / FLIP_MS);
+						// 화면 상태는 Swing 이벤트 스레드에서만 바꾼다.
+						// 한 프레임이 반영될 때까지 기다려 갱신 요청이 쌓이지 않게 한다.
+						SwingUtilities.invokeAndWait(new Runnable() {
+							public void run() {
+								if (flipThread != worker) return; // 닫힌 팝업의 갱신은 무시
+								scaleX = Math.abs(Math.cos(progress * Math.PI)); // 1 -> 0 -> 1
+								if (progress >= 0.5 && !showFront) {
+									showFront = true;
+									SoundManager.play(Sound.ofGrade(card.getGrade()));
+								}
+								if (progress >= 1.0) {
+									scaleX = 1.0;
+									finished = true;
+									flipThread = null;
+								}
+								repaint();
+							}
+						});
+						if (progress >= 1.0) return;
+						Thread.sleep(15);
+					}
+				} catch (InterruptedException e) {
+					worker.interrupt(); // 팝업을 닫으면 대기와 반복을 종료
+				} catch (InvocationTargetException e) {
+					throw new IllegalStateException("카드 뒤집기 화면 갱신 실패", e.getCause());
 				}
-				if (p >= 1.0) {
-					scaleX = 1.0;
-					finished = true;
-					timer.stop();
-				}
-				repaint();
 			}
-		});
-		timer.start();
+		}, "card-flip");
+		flipThread.setDaemon(true);
+		flipThread.start();
 	}
 
 	boolean isFinished() { return finished; }
 
-	// 창이 닫힐 때 연출 타이머 멈추기
+	// 창이 닫힐 때 대기 중인 연출 스레드와 예약된 화면 갱신을 취소
 	void stop() {
-		if (timer != null) timer.stop();
+		Thread worker = flipThread;
+		flipThread = null;
+		if (worker != null) worker.interrupt();
 	}
 
 	@Override
